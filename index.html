@@ -38,7 +38,7 @@
 <div id="app"></div>
 <div class="overlay">
   <h1>湖北省荆州市江陵中学 · 校园全景</h1>
-  <p>3D 还原预览 · 大门 · 石牌坊 · 操场 · 逸夫楼 · 行知楼 · 明德楼</p>
+  <p>3D 还原预览 · 大门 · 明德楼 · 行知楼 · 逸夫楼 · 操场 · 篮球场</p>
 </div>
 <div class="hint">左键拖动旋转 · 右键拖动平移 · 滚轮缩放</div>
 <div id="loading">加载中…</div>
@@ -142,7 +142,7 @@ function makeVerticalTextTexture({ text, bg, fg = '#1a1a1a', w = 220, h = 900, f
   return tex;
 }
 
-// 石材质地背景（用于校名石碑）
+// 石质地背景（用于校名石碑）
 function stoneBg(ctx, w, h) {
   const g = ctx.createLinearGradient(0, 0, w, h);
   g.addColorStop(0, '#b8b0a4');
@@ -174,17 +174,17 @@ app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcfe3f0);
-scene.fog = new THREE.Fog(0xcfe3f0, 110, 320);
+scene.fog = new THREE.Fog(0xcfe3f0, 180, 720);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-camera.position.set(40, 42, 58);
+camera.position.set(130, 126, 120);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(-2, 4, -32);
+controls.target.set(5, 0, -120);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 5;
-controls.maxDistance = 240;
+controls.maxDistance = 460;
 controls.maxPolarAngle = Math.PI * 0.495;
 controls.autoRotate = false;
 
@@ -193,15 +193,15 @@ controls.autoRotate = false;
 scene.add(new THREE.HemisphereLight(0xbfdcff, 0x5a5044, 0.75));
 
 const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
-sun.position.set(-30, 50, 30);
-sun.target.position.set(0, 0, -45);
+sun.position.set(-80, 130, 70);
+sun.target.position.set(0, 0, -130);
 scene.add(sun.target);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-const s = 70;
+sun.shadow.mapSize.set(4096, 4096);
+const s = 150;
 sun.shadow.camera.left = -s; sun.shadow.camera.right = s;
 sun.shadow.camera.top = s; sun.shadow.camera.bottom = -s;
-sun.shadow.camera.near = 1; sun.shadow.camera.far = 280;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 460;
 sun.shadow.bias = -0.0004;
 scene.add(sun);
 
@@ -217,18 +217,25 @@ scene.add(eaveLight);
 /* ============ 地面 ============ */
 
 const groundMat = new THREE.MeshStandardMaterial({ color: 0x547a3a, roughness: 0.95 });
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundMat);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(760, 760), groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
 // 门前人行道
 const walkMat = new THREE.MeshStandardMaterial({ color: 0x9a9488, roughness: 0.9 });
-const walk = new THREE.Mesh(new THREE.PlaneGeometry(120, 6), walkMat);
+const walk = new THREE.Mesh(new THREE.PlaneGeometry(240, 6), walkMat);
 walk.rotation.x = -Math.PI / 2;
 walk.position.set(0, 0.01, 9);
 walk.receiveShadow = true;
 scene.add(walk);
+// 门前城市道路
+const frontStreet = new THREE.Mesh(new THREE.PlaneGeometry(340, 14),
+  new THREE.MeshStandardMaterial({ color: 0x3c4045, roughness: 0.95 }));
+frontStreet.rotation.x = -Math.PI / 2;
+frontStreet.position.set(0, 0.008, 27);
+frontStreet.receiveShadow = true;
+scene.add(frontStreet);
 
 /* ============ 屋顶几何工具 ============ */
 
@@ -540,7 +547,9 @@ treeSpots.forEach(([x, z]) => {
   scene.add(t);
 });
 
-/* ============ 校园：场地、建筑、景观（按 P1 俯视图：操场在东，建筑在西） ============ */
+/* ============ 校园：场地、建筑、景观（按航拍实测图重排） ============ */
+/* 坐标系：大门中心 = (0,0)，+X 向东，往北为 -Z。
+   航拍标定：水平 2.93 px/m、垂直 2.51 px/m；跑道按约 72×138 m 实测对齐。 */
 
 // 圆角矩形 Shape（跑道 / 场地用）
 function roundedRectShape(w, h, r) {
@@ -580,233 +589,537 @@ function facadeMat(baseTex, repX, repY, rough = 0.9) {
   return new THREE.MeshStandardMaterial({ map: t, roughness: rough });
 }
 
-// ---- 跑道 + 足球场（位于校园东侧，中心 28,-42）----
-function makeFieldMarkingsTexture(w, l) {
-  const c = document.createElement('canvas');
-  c.width = 1024; c.height = 1024;
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, c.width, c.height);
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
-  const sx = c.width / w, sy = c.height / l;
-  ctx.beginPath(); ctx.moveTo(c.width / 2, 0); ctx.lineTo(c.width / 2, c.height); ctx.stroke();
-  ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, 4.5 * sy, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, 0.3 * sy, 0, Math.PI * 2); ctx.fill();
-  const pw = w * 0.7, pd = 7, gw = w * 0.42, gd = 3;
+// 通用楼体：四周窗户按楼层重复，屋顶为纯色占位（材质顺序 +x,-x,+y,-y,+z,-z）
+function makeBoxBuilding(W, H, D, wallColor, winColor, roofColor = 0x8a8378) {
+  const tile = makeWindowTileTexture(wallColor, winColor);
+  const repY = Math.max(1, Math.round(H / 3.8));
+  const front = facadeMat(tile, Math.max(1, Math.round(W / 4.2)), repY);
+  const side = facadeMat(tile, Math.max(1, Math.round(D / 4.2)), repY);
+  const top = new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.9 });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), [side, side, top, top, front, front]);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+// 红瓦坡屋顶材质（color 可染色）
+function roofMatColor(color = 0xffffff, rx = 6, ry = 2) {
+  const tex = makeRoofTileTexture();
+  tex.repeat.set(rx, ry);
+  return new THREE.MeshStandardMaterial({ map: tex, color, roughness: 0.8, side: THREE.DoubleSide });
+}
+
+// 双坡屋顶（屋脊沿东西向），山墙三角封闭
+function makeGableRoof(W, D, H, rise, mat, wallColor = 0xeee3cc) {
+  const rg = new THREE.Group();
+  const rf = new THREE.Mesh(slopeGeometry(W + 1.2, H + rise, H, D / 2 + 0.5), mat);
+  const rb = new THREE.Mesh(slopeGeometry(W + 1.2, H + rise, H, -(D / 2 + 0.5)), mat);
+  rf.castShadow = true; rb.castShadow = true; rf.receiveShadow = true; rb.receiveShadow = true;
+  rg.add(rf, rb);
+  const gableMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.9, side: THREE.DoubleSide });
   [-1, 1].forEach(s => {
-    const top = s > 0 ? c.height - pd * sy : 0;
-    ctx.strokeRect(c.width / 2 - (pw * sx) / 2, top, pw * sx, pd * sy);
-    const gtop = s > 0 ? c.height - gd * sy : 0;
-    ctx.strokeRect(c.width / 2 - (gw * sx) / 2, gtop, gw * sx, gd * sy);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+      0, H, -D / 2, 0, H + rise, 0, 0, H, D / 2]), 3));
+    geo.setIndex([0, 1, 2]); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, gableMat);
+    m.position.x = s * W / 2;
+    rg.add(m);
+  });
+  return rg;
+}
+
+/* ---------- 场地纹理 ---------- */
+
+// 足球场草地 + 白线（60×74）
+function makePitchTexture() {
+  const W = 60, L = 74;
+  const c = document.createElement('canvas'); c.width = 600; c.height = 740;
+  const ctx = c.getContext('2d');
+  const bands = 12;
+  for (let i = 0; i < bands; i++) {
+    ctx.fillStyle = i % 2 ? '#4d9a55' : '#3f8a4a';
+    ctx.fillRect(0, (i / bands) * c.height, c.width, c.height / bands + 1);
+  }
+  const sx = c.width / W, sy = c.height / L;
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 3;
+  ctx.strokeRect(2 * sx, 2 * sy, (W - 4) * sx, (L - 4) * sy);
+  ctx.beginPath(); ctx.moveTo(2 * sx, c.height / 2); ctx.lineTo(c.width - 2 * sx, c.height / 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, 6.2 * sy, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, 3, 0, Math.PI * 2); ctx.fill();
+  [0, 1].forEach(end => {
+    const boxY = end === 0 ? 2 * sy : c.height - 2 * sy - 10 * sy;
+    ctx.strokeRect((W / 2 - 12) * sx, boxY, 24 * sx, 10 * sy);
+    const gY = end === 0 ? 2 * sy : c.height - 2 * sy - 3.5 * sy;
+    ctx.strokeRect((W / 2 - 5) * sx, gY, 10 * sx, 3.5 * sy);
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
+
+// 跑道分道线（72×138）
+function makeTrackLinesTexture() {
+  const W = 72, L = 138;
+  const c = document.createElement('canvas'); c.width = 720; c.height = 1380;
+  const ctx = c.getContext('2d');
+  const sx = c.width / W, sy = c.height / L;
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2.5;
+  for (let i = 1; i <= 6; i++) {
+    const inset = i * 1.0;
+    ctx.beginPath();
+    ctx.roundRect(inset * sx, inset * sy, (W - inset * 2) * sx, (L - inset * 2) * sy, (36 - inset) * sx);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo((36 - 6) * sx, 8 * sy); ctx.lineTo((36 + 6) * sx, 8 * sy); ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return tex;
+}
+
+// 标准篮球场标线（14×28，长轴竖向）
+function makeBasketballTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3f9d69'; ctx.fillRect(0, 0, 512, 1024);
+  ctx.fillStyle = '#369260';
+  ctx.fillRect(186, 16, 140, 170); ctx.fillRect(186, 838, 140, 170);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 7;
+  ctx.strokeRect(16, 16, 480, 992);
+  ctx.beginPath(); ctx.moveTo(16, 512); ctx.lineTo(496, 512); ctx.stroke();
+  ctx.beginPath(); ctx.arc(256, 512, 62, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(256, 70, 235, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(256, 954, 235, 1.12 * Math.PI, 1.88 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(256, 186, 58, 0, Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(256, 838, 58, Math.PI, Math.PI * 2); ctx.stroke();
+  ctx.strokeRect(196, 16, 120, 170); ctx.strokeRect(196, 838, 120, 170);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return tex;
+}
+
+// 内场小篮球场（34×15，长轴横向）
+function makeSmallCourtTexture() {
+  const c = document.createElement('canvas'); c.width = 680; c.height = 300;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3f9d69'; ctx.fillRect(0, 0, 680, 300);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 5;
+  ctx.strokeRect(8, 8, 664, 284);
+  ctx.beginPath(); ctx.moveTo(340, 8); ctx.lineTo(340, 292); ctx.stroke();
+  ctx.beginPath(); ctx.arc(340, 150, 66, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeRect(8, 55, 120, 190); ctx.strokeRect(552, 55, 120, 190);
+  ctx.beginPath(); ctx.arc(128, 150, 60, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(552, 150, 60, 0, Math.PI * 2); ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return tex;
+}
+
+// 西北小场（羽毛球/气排球，6×13）
+function makeMiniCourtTexture() {
+  const c = document.createElement('canvas'); c.width = 180; c.height = 390;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3fa06c'; ctx.fillRect(0, 0, 180, 390);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 4;
+  ctx.strokeRect(8, 8, 164, 374);
+  ctx.beginPath(); ctx.moveTo(8, 195); ctx.lineTo(172, 195); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8, 150); ctx.lineTo(172, 150); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8, 240); ctx.lineTo(172, 240); ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return tex;
+}
+
+/* ---------- 操场 ---------- */
+
+// 跑道 + 足球场（中心 (34,-115)，外圈 72×138）
 function buildTrackField(cx, cz) {
   const g = new THREE.Group();
-  const fieldW = 30, fieldL = 52, track = 6, rIn = 6, rOut = rIn + track;
-  const trackShape = roundedRectShape(fieldW + track * 2, fieldL + track * 2, rOut);
-  trackShape.holes.push(roundedRectShape(fieldW, fieldL, rIn));
-  const trackMesh = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(trackShape, { depth: 0.12, bevelEnabled: false }),
-    new THREE.MeshStandardMaterial({ color: 0xb23a2a, roughness: 0.9 }));
-  trackMesh.rotation.x = -Math.PI / 2; trackMesh.receiveShadow = true; g.add(trackMesh);
-  const fieldMesh = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(roundedRectShape(fieldW, fieldL, rIn), { depth: 0.14, bevelEnabled: false }),
-    new THREE.MeshStandardMaterial({ color: 0x4e8a3a, roughness: 0.95 }));
-  fieldMesh.rotation.x = -Math.PI / 2; fieldMesh.position.y = 0.012;
-  fieldMesh.receiveShadow = true; g.add(fieldMesh);
-  const markTex = makeFieldMarkingsTexture(fieldW, fieldL);
-  const marks = new THREE.Mesh(new THREE.PlaneGeometry(fieldW, fieldL),
-    new THREE.MeshBasicMaterial({ map: markTex, transparent: true }));
-  marks.rotation.x = -Math.PI / 2; marks.position.set(0, 0.16, 0); g.add(marks);
+  const OUT_W = 72, OUT_L = 138, R = 36;
+  const red = new THREE.MeshStandardMaterial({ color: 0xbb5046, roughness: 0.95 });
+  const stadium = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(roundedRectShape(OUT_W, OUT_L, R), { depth: 0.12, bevelEnabled: false }), red);
+  stadium.rotation.x = -Math.PI / 2; stadium.receiveShadow = true; g.add(stadium);
+  const lines = new THREE.Mesh(new THREE.PlaneGeometry(OUT_W, OUT_L),
+    new THREE.MeshBasicMaterial({ map: makeTrackLinesTexture(), transparent: true, depthWrite: false }));
+  lines.rotation.x = -Math.PI / 2; lines.position.y = 0.135; g.add(lines);
+  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(60, 74),
+    new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.95 }));
+  pitch.rotation.x = -Math.PI / 2; pitch.position.y = 0.14; pitch.receiveShadow = true; g.add(pitch);
+  const ct = makeSmallCourtTexture();
+  [[-5.5, -45.5], [-5.5, 47.5]].forEach(([dx, dz]) => {
+    const court = new THREE.Mesh(new THREE.PlaneGeometry(34, 15),
+      new THREE.MeshStandardMaterial({ map: ct, roughness: 0.9 }));
+    court.rotation.x = -Math.PI / 2; court.position.set(dx, 0.15, dz); court.receiveShadow = true; g.add(court);
+  });
   g.position.set(cx, 0, cz);
   return g;
 }
-scene.add(buildTrackField(28, -42));
+scene.add(buildTrackField(34, -115));
 
-// ---- 篮球场（北侧，东西各两片）----
-function buildCourt(cx, cz, rotY = 0) {
+/* ---------- 篮球场 ---------- */
+
+function buildBasketballCourt(cx, cz) {
   const g = new THREE.Group();
-  const W = 15, L = 28;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, L),
-    new THREE.MeshStandardMaterial({ color: 0x3a8a4a, roughness: 0.9 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.05; floor.receiveShadow = true; g.add(floor);
-  // 白色标线
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const outer = new THREE.Mesh(new THREE.PlaneGeometry(W - 1, L - 1),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true }));
-  outer.rotation.x = -Math.PI / 2; outer.position.y = 0.06; g.add(outer);
-  // 中圈
-  const circle = new THREE.Mesh(new THREE.RingGeometry(1.7, 1.85, 32), lineMat);
-  circle.rotation.x = -Math.PI / 2; circle.position.y = 0.06; g.add(circle);
-  // 两个篮架
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 28),
+    new THREE.MeshStandardMaterial({ map: makeBasketballTexture(), roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.06; floor.receiveShadow = true; g.add(floor);
+  const metal = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.5 });
+  const boardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xd85a2a, roughness: 0.5 });
   [-1, 1].forEach(s => {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 8),
-      new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.5 }));
-    pole.position.set(0, 1.6, s * (L / 2 - 0.6)); g.add(pole);
-    const board = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.08),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
-    board.position.set(0, 2.8, s * (L / 2 - 0.2)); g.add(board);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.2, 8), metal);
+    pole.position.set(0, 1.6, s * 13.4); pole.castShadow = true; g.add(pole);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.08), boardMat);
+    board.position.set(0, 2.9, s * 12.9); g.add(board);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.03, 6, 16), rimMat);
+    rim.rotation.x = Math.PI / 2; rim.position.set(0, 2.6, s * 12.55); g.add(rim);
   });
-  g.position.set(cx, 0, cz); g.rotation.y = rotY;
-  return g;
-}
-// 西北（逸夫楼西北侧）三片，对应 P1 左上篮球场群
-scene.add(buildCourt(-22, -84));
-scene.add(buildCourt(-34, -84));
-scene.add(buildCourt(-46, -84));
-
-// ---- 行知楼（P3 远景：灰色屋顶 U 形教学楼，四角蓝色楼梯间，开口朝东面向操场）----
-function buildXingzhi(cx, cz) {
-  const g = new THREE.Group();
-  const H = 14;
-  const tile = makeWindowTileTexture('#e0d6c0', '#1f2a33');
-  const greyRoof = new THREE.MeshStandardMaterial({ color: 0x5a6470, roughness: 0.8 });
-  const blueEnd = new THREE.MeshStandardMaterial({ color: 0x2f6fa8, roughness: 0.55, metalness: 0.2 });
-  // 西主条（南北向）
-  const westBar = new THREE.Mesh(new THREE.BoxGeometry(6, H, 26), facadeMat(tile, 26 / 4.5, H / 3.8));
-  westBar.position.set(-8, H / 2, 0); westBar.castShadow = true; westBar.receiveShadow = true; g.add(westBar);
-  const r1 = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.4, 26.6), greyRoof);
-  r1.position.set(-8, H + 0.2, 0); r1.castShadow = true; g.add(r1);
-  // 北翼（东西向，向东伸出）
-  const nWing = new THREE.Mesh(new THREE.BoxGeometry(12, H, 6), facadeMat(tile, 12 / 4.5, H / 3.8));
-  nWing.position.set(-2, H / 2, -10); nWing.castShadow = true; nWing.receiveShadow = true; g.add(nWing);
-  const r2 = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.4, 6.6), greyRoof);
-  r2.position.set(-2, H + 0.2, -10); r2.castShadow = true; g.add(r2);
-  // 南翼
-  const sWing = new THREE.Mesh(new THREE.BoxGeometry(12, H, 6), facadeMat(tile, 12 / 4.5, H / 3.8));
-  sWing.position.set(-2, H / 2, 10); sWing.castShadow = true; sWing.receiveShadow = true; g.add(sWing);
-  const r3 = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.4, 6.6), greyRoof);
-  r3.position.set(-2, H + 0.2, 10); r3.castShadow = true; g.add(r3);
-  // 四角蓝色楼梯间（高出屋顶）
-  [[-11, -13], [-11, 13], [4, -10], [4, 10]].forEach(([x, z]) => {
-    const end = new THREE.Mesh(new THREE.BoxGeometry(3.2, H + 1.4, 3.2), blueEnd);
-    end.position.set(x, (H + 1.4) / 2, z); end.castShadow = true; g.add(end);
-    const eRoof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 3.6),
-      new THREE.MeshStandardMaterial({ color: 0x22557f, roughness: 0.7 }));
-    eRoof.position.set(x, H + 1.55, z); g.add(eRoof);
-  });
-  // 内院铺地
-  const court = new THREE.Mesh(new THREE.PlaneGeometry(10, 16),
-    new THREE.MeshStandardMaterial({ color: 0xb8b0a0, roughness: 0.95 }));
-  court.rotation.x = -Math.PI / 2; court.position.set(-2, 0.02, 0); court.receiveShadow = true; g.add(court);
   g.position.set(cx, 0, cz);
   return g;
 }
-scene.add(buildXingzhi(-10, -36));
 
-// ---- 逸夫楼（P2：米黄立面 + 红色竖条纹 + 红入口，朝东面向操场）----
-function archShape(W, rise) {
-  const s = new THREE.Shape();
-  const seg = 28;
-  for (let i = 0; i <= seg; i++) {
-    const ang = Math.PI * (1 - i / seg);
-    const x = (W / 2) * Math.cos(ang);
-    const y = rise * Math.sin(ang);
-    if (i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+// 西北篮球区：红色硬地基底 + 2 片大场 + 6 片小场
+function buildNWCourts() {
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(45, 59),
+    new THREE.MeshStandardMaterial({ color: 0xb84b3f, roughness: 0.95 }));
+  base.rotation.x = -Math.PI / 2; base.position.set(-36.5, 0.03, -231.5); base.receiveShadow = true; scene.add(base);
+  scene.add(buildBasketballCourt(-40, -241));
+  scene.add(buildBasketballCourt(-24, -241));
+  const miniTex = makeMiniCourtTexture();
+  for (let i = 0; i < 6; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 13),
+      new THREE.MeshStandardMaterial({ map: miniTex, roughness: 0.9 }));
+    m.rotation.x = -Math.PI / 2; m.position.set(-55.4 + i * 6.8, 0.05, -211.5); m.receiveShadow = true; scene.add(m);
   }
-  s.lineTo(W / 2, -0.4); s.lineTo(-W / 2, -0.4); s.closePath();
-  return s;
 }
-function buildYifu(cx, cz) {
-  const g = new THREE.Group();
-  const W = 30, H = 15, D = 12;
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 3, 0.7, D + 3),
-    new THREE.MeshStandardMaterial({ color: 0xccc6b8, roughness: 0.9 }));
-  plinth.position.y = 0.35; plinth.receiveShadow = true; plinth.castShadow = true; g.add(plinth);
-  const creamTile = makeWindowTileTexture('#ece6d6', '#1f2a33');
-  const mainBody = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), facadeMat(creamTile, W / 4.5, H / 3.8));
-  mainBody.position.y = H / 2 + 0.7; mainBody.castShadow = true; mainBody.receiveShadow = true; g.add(mainBody);
-  const redStripe = new THREE.MeshStandardMaterial({ color: 0xa83232, roughness: 0.7 });
-  [-1, 1].forEach(s => {
-    for (let i = 0; i < 3; i++) {
-      const x = s * (6 + i * 1.5);
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, H - 1, 0.25), redStripe);
-      st.position.set(x, H / 2 + 0.7, D / 2 + 0.06); g.add(st);
-    }
-  });
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(9, H - 1, 0.5),
-    new THREE.MeshPhysicalMaterial({ color: 0x2f6b5f, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.88 }));
-  glass.position.set(0, H / 2 + 0.7, D / 2 + 0.25); glass.castShadow = true; g.add(glass);
-  const mullion = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 });
-  for (let i = -3; i <= 3; i++) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, H - 1, 0.55), mullion);
-    m.position.set(i * 1.3, H / 2 + 0.7, D / 2 + 0.25); g.add(m);
-  }
-  for (let i = 0; i < 4; i++) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(9, 0.06, 0.55), mullion);
-    m.position.set(0, 2.5 + i * 3 + 0.7, D / 2 + 0.25); g.add(m);
-  }
-  const topBand = new THREE.Mesh(new THREE.BoxGeometry(W, 0.6, D),
-    new THREE.MeshStandardMaterial({ color: 0x9c2a2a, roughness: 0.7 }));
-  topBand.position.y = H + 0.7 + 0.3; g.add(topBand);
-  const roofR = 2.4;
-  const roofGeo = new THREE.ExtrudeGeometry(archShape(W + 1, roofR), { depth: D + 0.6, bevelEnabled: false });
-  const rTex = makeRoofTileTexture(); rTex.repeat.set(18, 5);
-  const roofMesh = new THREE.Mesh(roofGeo, new THREE.MeshStandardMaterial({ map: rTex, roughness: 0.75 }));
-  roofMesh.position.set(0, H + 0.7 + 0.6, -(D + 0.6) / 2); roofMesh.castShadow = true; g.add(roofMesh);
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(10, 0.22, 3),
-    new THREE.MeshStandardMaterial({ color: 0x8a2a2a, roughness: 0.6 }));
-  canopy.position.set(0, 4.0, D / 2 + 1.7); canopy.castShadow = true; g.add(canopy);
-  [-4, 4].forEach(x => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.6, 10), mullion);
-    p.position.set(x, 2.1, D / 2 + 1.7); g.add(p);
-  });
-  const signTex = makeTextTexture({ text: '逸夫楼', bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 150 });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 1.1),
-    new THREE.MeshStandardMaterial({ map: signTex, emissive: 0x3a1a00, emissiveMap: signTex, emissiveIntensity: 0.4 }));
-  sign.position.set(0, 4.7, D / 2 + 0.06); g.add(sign);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 9, 12),
-    new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.4, metalness: 0.7 }));
-  pole.position.set(0, 4.5, D / 2 + 5); pole.castShadow = true; g.add(pole);
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2),
-    new THREE.MeshStandardMaterial({ color: 0xd82828, roughness: 0.7, side: THREE.DoubleSide }));
-  flag.position.set(0.95, 8.0, D / 2 + 5); g.add(flag);
-  g.position.set(cx, 0, cz);
-  return g;
-}
-// 旋转 +90°，使原 +Z 正面朝东（+X）面向操场；置于校园北侧（P1 最上方长楼）
-const yifu = buildYifu(0, 0);
-yifu.rotation.y = Math.PI / 2;
-yifu.scale.set(0.72, 0.85, 0.8);
-yifu.position.set(-8, 0, -62);
-scene.add(yifu);
+buildNWCourts();
 
-// ---- 明德楼（P3 近景：长条形蓝灰屋顶 + 红色中央入口，面朝南侧广场）----
+/* ---------- 建筑 ---------- */
+
+// ---- 明德楼（西侧中部，广场北：64×18×20，蓝灰坡屋顶，南立面红色中央入口）----
 function buildMingde(cx, cz) {
   const g = new THREE.Group();
-  const W = 44, H = 16, D = 10;
-  const tile = makeWindowTileTexture('#e2d8c2', '#1f2a33');
-  const sideMat = new THREE.MeshStandardMaterial({ color: 0xd8ceb8, roughness: 0.92 });
-  const blueRoof = new THREE.MeshStandardMaterial({ color: 0x3f6b8c, roughness: 0.6 });
+  const W = 64, D = 18, H = 20;
+  const body = makeBoxBuilding(W, H, D, '#e7d8b6', '#2a3a46', 0x5b82a0);
+  body.position.y = H / 2; g.add(body);
+  g.add(makeGableRoof(W, D, H, 2.4, new THREE.MeshStandardMaterial({ color: 0x84a9c6, roughness: 0.55, metalness: 0.1, side: THREE.DoubleSide }), 0xe7d8b6));
+  // 南立面白色弧形飘窗
+  const white = new THREE.MeshStandardMaterial({ color: 0xf1ede2, roughness: 0.85 });
+  [[-28, 1.8], [-19, 1.4], [19, 1.4], [28, 1.8]].forEach(([bx, r]) => {
+    const bay = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H - 1.2, 18, 1, false, -Math.PI / 2, Math.PI), white);
+    bay.position.set(bx, (H - 1.2) / 2, D / 2 - 0.05); bay.castShadow = true; g.add(bay);
+  });
+  // 红色中央入口面板
   const red = new THREE.MeshStandardMaterial({ color: 0xa83232, roughness: 0.7 });
-  const fb = facadeMat(tile, W / 4.5, H / 3.8);
-  const lr = facadeMat(tile, D / 4.5, H / 3.8);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D),
-    [lr.clone(), lr.clone(), sideMat, sideMat, fb.clone(), fb.clone()]);
-  body.position.y = H / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
-  // 蓝灰屋顶
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, 0.4, D + 0.6), blueRoof);
-  roof.position.y = H + 0.2; roof.castShadow = true; g.add(roof);
-  // 屋顶中央设备凸起
-  const roofUnit = new THREE.Mesh(new THREE.BoxGeometry(6, 0.8, 3),
-    new THREE.MeshStandardMaterial({ color: 0x4a5560, roughness: 0.8 }));
-  roofUnit.position.set(0, H + 0.8, 0); g.add(roofUnit);
-  // 红色中央入口（南立面）
-  const redEntrance = new THREE.Mesh(new THREE.BoxGeometry(3.4, H, 0.4), red);
-  redEntrance.position.set(0, H / 2, D / 2 + 0.2); redEntrance.castShadow = true; g.add(redEntrance);
-  // 入口雨棚
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(7, 0.2, 2.5),
-    new THREE.MeshStandardMaterial({ color: 0x8a2a2a, roughness: 0.6 }));
-  canopy.position.set(0, 4.2, D / 2 + 1.6); canopy.castShadow = true; g.add(canopy);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(7.2, H, 0.45), red);
+  panel.position.set(0, H / 2, D / 2 + 0.12); panel.castShadow = true; g.add(panel);
+  const glass = new THREE.MeshStandardMaterial({ color: 0x24534c, roughness: 0.2, metalness: 0.3 });
+  for (let i = 0; i < 4; i++) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.5, 0.1), glass);
+    win.position.set(0, 7.0 + i * 3.0, D / 2 + 0.37); g.add(win);
+  }
+  // 入口雨棚 + 台阶 + 楼名牌
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(10, 0.28, 3.4),
+    new THREE.MeshStandardMaterial({ color: 0x7e3a32, roughness: 0.6 }));
+  canopy.position.set(0, 4.3, D / 2 + 1.85); canopy.castShadow = true; g.add(canopy);
+  const step = new THREE.Mesh(new THREE.BoxGeometry(12, 0.5, 4.6),
+    new THREE.MeshStandardMaterial({ color: 0xcfc9bc, roughness: 0.9 }));
+  step.position.set(0, 0.25, D / 2 + 2.6); step.receiveShadow = true; g.add(step);
+  const signTex = makeTextTexture({ text: '明德楼', bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 150 });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }));
+  sign.position.set(0, 5.35, D / 2 + 0.4); g.add(sign);
   g.position.set(cx, 0, cz);
   return g;
 }
-scene.add(buildMingde(-26, -17));
+scene.add(buildMingde(-40, -178));
 
-// ---- 三门石牌坊（大门内广场，中心 0,-8）----
+// ---- 行知楼（西侧中南部：63×50 合院教学楼，蓝屋顶+青色楼梯间顶，东侧入口朝操场）----
+function buildXingzhi(cx, cz) {
+  const g = new THREE.Group();
+  const W = 63, D = 50, H = 17, t = 9;
+  const wall = makeWindowTileTexture('#eadcbd', '#2b3b47');
+  const repY = Math.max(1, Math.round(H / 3.8));
+  const roofBlue = new THREE.MeshStandardMaterial({ color: 0x5b82a0, roughness: 0.55, metalness: 0.25 });
+  const brick = new THREE.MeshStandardMaterial({ color: 0x8a3a30, roughness: 0.9 });
+  function wing(w, d, x, z) {
+    const front = facadeMat(wall, Math.max(1, Math.round(w / 4.2)), repY);
+    const side = facadeMat(wall, Math.max(1, Math.round(d / 4.2)), repY);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), [side, side, roofBlue, roofBlue, front, front]);
+    b.position.set(x, H / 2, z); b.castShadow = true; b.receiveShadow = true; g.add(b);
+    const r = new THREE.Mesh(new THREE.BoxGeometry(w + 1.0, 0.9, d + 1.0), roofBlue);
+    r.position.set(x, H + 0.45, z); r.castShadow = true; g.add(r);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 1.15, d + 0.14), brick);
+    base.position.set(x, 0.575, z); base.receiveShadow = true; g.add(base);
+  }
+  wing(W, t, 0, -(D - t) / 2);
+  wing(W, t, 0, (D - t) / 2);
+  wing(t, D - 2 * t, -(W - t) / 2, 0);
+  wing(t, D - 2 * t, (W - t) / 2, 0);
+  // 青色楼梯间屋顶
+  const cyan = new THREE.MeshStandardMaterial({ color: 0x3aa7b6, roughness: 0.5, metalness: 0.2 });
+  [[-21, -(D - t) / 2], [21, (D - t) / 2]].forEach(([x, z]) => {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.1, 5.2), cyan);
+    c.position.set(x, H + 1.25, z); c.castShadow = true; g.add(c);
+  });
+  // 内院铺地 + 圆形图案 + 花坛
+  const yard = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * t, D - 2 * t),
+    new THREE.MeshStandardMaterial({ color: 0xd3cdc1, roughness: 0.95 }));
+  yard.rotation.x = -Math.PI / 2; yard.position.y = 0.03; yard.receiveShadow = true; g.add(yard);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x6f695f });
+  [[8.2, 7.4], [2.9, 2.3]].forEach(([ro, ri]) => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(ri, ro, 48), ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.set(-10, 0.05, 1.5); g.add(ring);
+  });
+  const planter = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 0.9, 24),
+    new THREE.MeshStandardMaterial({ color: 0x9c8f80, roughness: 0.9 }));
+  planter.position.set(-10, 0.45, 1.5); planter.castShadow = true; g.add(planter);
+  const shrub = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 0.9 }));
+  shrub.scale.y = 0.55; shrub.position.set(-10, 1.5, 1.5); g.add(shrub);
+  // 东侧主入口（朝操场）
+  const ex = W / 2;
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1e3a48, roughness: 0.15, metalness: 0.4 });
+  const gl = new THREE.Mesh(new THREE.BoxGeometry(0.5, H - 3.2, 6.2), glass);
+  gl.position.set(ex + 0.1, (H - 3.2) / 2 + 0.4, 0); gl.castShadow = true; g.add(gl);
+  const frame = new THREE.MeshStandardMaterial({ color: 0xe6e9eb, roughness: 0.5 });
+  for (let i = 0; i < 4; i++) {
+    const hbar = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 6.2), frame);
+    hbar.position.set(ex + 0.12, 3.6 + i * 3.2, 0); g.add(hbar);
+  }
+  for (let j = -1; j <= 1; j++) {
+    const vbar = new THREE.Mesh(new THREE.BoxGeometry(0.56, H - 3.2, 0.14), frame);
+    vbar.position.set(ex + 0.12, (H - 3.2) / 2 + 0.4, j * 2.1); g.add(vbar);
+  }
+  const redStripe = new THREE.MeshStandardMaterial({ color: 0xa83232, roughness: 0.7 });
+  [-5.2, 5.2].forEach(z => {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, H, 0.9), redStripe);
+    st.position.set(ex + 0.1, H / 2, z); st.castShadow = true; g.add(st);
+  });
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.25, 9),
+    new THREE.MeshStandardMaterial({ color: 0x7e3a32, roughness: 0.6 }));
+  canopy.position.set(ex + 1.6, 4.2, 0); canopy.castShadow = true; g.add(canopy);
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 6.6),
+    new THREE.MeshStandardMaterial({ color: 0xd62828, emissive: 0xb01818, emissiveIntensity: 0.9, roughness: 0.5 }));
+  led.position.set(ex + 0.5, 4.85, 0); g.add(led);
+  const signTex = makeTextTexture({ text: '行知楼', bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 150 });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.05),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }));
+  sign.rotation.y = Math.PI / 2; sign.position.set(ex + 0.42, 6.6, 0); g.add(sign);
+  g.position.set(cx, 0, cz);
+  return g;
+}
+scene.add(buildXingzhi(-41, -105));
+
+// ---- 逸夫楼（东侧：7 层米黄长楼 20×67×24，西立面深蓝玻璃楼梯间，面向操场）----
+function buildYifu(cx, cz) {
+  const g = new THREE.Group();
+  const W = 20, D = 67, H = 24;
+  const body = makeBoxBuilding(W, H, D, '#e8d9b6', '#26323c', 0x4d7391);
+  body.position.y = H / 2; g.add(body);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 1.6, 0.9, D + 1.6),
+    new THREE.MeshStandardMaterial({ color: 0x4d7391, roughness: 0.5, metalness: 0.3 }));
+  roof.position.y = H + 0.45; roof.castShadow = true; g.add(roof);
+  [[-3, -20], [2, 4], [-2, 24]].forEach(([x, z]) => {
+    const u = new THREE.Mesh(new THREE.BoxGeometry(4, 1.2, 5),
+      new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.8 }));
+    u.position.set(x, H + 1.5, z); u.castShadow = true; g.add(u);
+  });
+  // 西立面中央深蓝玻璃楼梯间
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1d3d57, roughness: 0.12, metalness: 0.45 });
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(1.0, H - 1.2, 5.6), glass);
+  tower.position.set(-W / 2 - 0.3, (H - 1.2) / 2, 0); tower.castShadow = true; g.add(tower);
+  const frame = new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.5 });
+  for (let i = 0; i < 6; i++) {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.14, 5.7), frame);
+    line.position.set(-W / 2 - 0.32, 4.2 + i * 3.4, 0); g.add(line);
+  }
+  const vbar = new THREE.Mesh(new THREE.BoxGeometry(1.08, H - 1.2, 0.14), frame);
+  vbar.position.set(-W / 2 - 0.32, (H - 1.2) / 2, 0); g.add(vbar);
+  // 入口雨棚 + 立柱
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.3, 8.4),
+    new THREE.MeshStandardMaterial({ color: 0x8a3a30, roughness: 0.6 }));
+  canopy.position.set(-W / 2 - 1.7, 4.3, 0); canopy.castShadow = true; g.add(canopy);
+  const colMat = new THREE.MeshStandardMaterial({ color: 0xdcd6c8, roughness: 0.6 });
+  [-3.6, 3.6].forEach(z => {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.2, 10), colMat);
+    c.position.set(-W / 2 - 3.1, 2.1, z); g.add(c);
+  });
+  // 圆形红砖花坛 + 树
+  const planter = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.95, 28),
+    new THREE.MeshStandardMaterial({ color: 0x8a3a30, roughness: 0.9 }));
+  planter.position.set(-W / 2 - 7.8, 0.475, 0); planter.castShadow = true; g.add(planter);
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 2.9, 0.15, 24),
+    new THREE.MeshStandardMaterial({ color: 0x4f7a3a, roughness: 1 }));
+  soil.position.set(-W / 2 - 7.8, 0.98, 0); g.add(soil);
+  const tree = makeTree(); tree.scale.setScalar(0.95); tree.position.set(-W / 2 - 7.8, 0.85, 0); g.add(tree);
+  // 楼名牌（朝西）
+  const signTex = makeTextTexture({ text: '逸夫楼', bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 150 });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.05),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }));
+  sign.rotation.y = -Math.PI / 2; sign.position.set(-W / 2 - 0.86, 5.6, 0); g.add(sign);
+  g.position.set(cx, 0, cz);
+  return g;
+}
+scene.add(buildYifu(90, -149));
+
+// ---- 北侧长楼（跑道正北：60×14×18，米黄+白色横带立面，蓝色屋顶）----
+function buildNorthHall(cx, cz) {
+  const g = new THREE.Group();
+  const W = 60, D = 14, H = 18;
+  const body = makeBoxBuilding(W, H, D, '#eadfc4', '#28343f', 0x4f86a8);
+  body.position.y = H / 2; g.add(body);
+  const white = new THREE.MeshStandardMaterial({ color: 0xf3f0e6, roughness: 0.85 });
+  for (let i = 1; i <= 4; i++) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(W + 0.16, 0.55, D + 0.16), white);
+    band.position.y = i * 3.6 + 0.8; g.add(band);
+  }
+  [-24, -12, 12, 24].forEach(bx => {
+    const bay = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, H - 1.4, 18, 1, false, -Math.PI / 2, Math.PI), white);
+    bay.position.set(bx, (H - 1.4) / 2, D / 2 - 0.05); bay.castShadow = true; g.add(bay);
+  });
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 1.6, 0.8, D + 1.6),
+    new THREE.MeshStandardMaterial({ color: 0x4f86a8, roughness: 0.5, metalness: 0.25 }));
+  roof.position.y = H + 0.4; roof.castShadow = true; g.add(roof);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(10, 0.3, 3.2),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.6 }));
+  canopy.position.set(0, 4.2, D / 2 + 1.7); canopy.castShadow = true; g.add(canopy);
+  g.position.set(cx, 0, cz);
+  return g;
+}
+scene.add(buildNorthHall(26, -220));
+
+// ---- 北端老建筑群（红瓦坡顶）----
+function buildOldBlock(cx, cz, W, D, H, roofTint, wallColor = '#efe4cc') {
+  const g = new THREE.Group();
+  const body = makeBoxBuilding(W, H, D, wallColor, '#2a333c', 0x9a8a78);
+  body.position.y = H / 2; g.add(body);
+  const rise = Math.max(2.0, Math.min(3.4, D * 0.24));
+  g.add(makeGableRoof(W, D, H, rise, roofMatColor(roofTint, Math.max(3, Math.round(W / 5)), 2), 0xefe4cc));
+  g.position.set(cx, 0, cz);
+  return g;
+}
+// 白色窄楼（西端）
+const whiteTower = makeBoxBuilding(6.5, 15, 20.5, '#e9e4da', '#3a4a56', 0xcfcabf);
+whiteTower.position.set(-5, 7.5, -267); scene.add(whiteTower);
+const wtRoof = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.5, 21.1),
+  new THREE.MeshStandardMaterial({ color: 0xd9d4c9, roughness: 0.8 }));
+wtRoof.position.set(-5, 15.25, -267); scene.add(wtRoof);
+scene.add(buildOldBlock(10, -265, 17, 19.5, 14, 0xffffff));
+scene.add(buildOldBlock(26.5, -264, 15, 17.5, 13, 0xffd3b0));
+scene.add(buildOldBlock(40, -265.5, 11, 16, 13, 0xffbd96));
+scene.add(buildOldBlock(50.5, -263.5, 11, 24, 15, 0xffffff));
+
+// ---- 西南侧宿舍/附属楼群 ----
+function addFlatRoofBlock(cx, cz, W, D, H, wall, roofColor) {
+  const g = new THREE.Group();
+  const body = makeBoxBuilding(W, H, D, wall, '#26323c', roofColor);
+  body.position.y = H / 2; g.add(body);
+  const r = new THREE.Mesh(new THREE.BoxGeometry(W + 0.8, 0.5, D + 0.8),
+    new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.75 }));
+  r.position.y = H + 0.25; r.castShadow = true; g.add(r);
+  g.position.set(cx, 0, cz);
+  return g;
+}
+scene.add(addFlatRoofBlock(-62, -55, 37, 19, 13, '#e4d7bc', 0x5b82a0));
+scene.add(addFlatRoofBlock(-26.5, -55, 29, 19, 13, '#e4d7bc', 0x5b82a0));
+scene.add(addFlatRoofBlock(-47, -33, 71, 16.5, 15, '#ded5c2', 0xb9b6ad));
+[[-66, -33], [-40, -33], [-20, -33]].forEach(([x, z]) => {
+  const u = new THREE.Mesh(new THREE.BoxGeometry(7, 1.3, 6),
+    new THREE.MeshStandardMaterial({ color: 0xa9a59c, roughness: 0.85 }));
+  u.position.set(x, 16.3, z); u.castShadow = true; scene.add(u);
+});
+
+// ---- 南侧沿街民居（棕瓦坡顶，大门西侧）----
+scene.add(buildOldBlock(-76, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
+scene.add(buildOldBlock(-52, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
+scene.add(buildOldBlock(-28, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
+
+// ---- 东南角大礼堂/报告厅（红瓦大屋顶）----
+function buildHall(cx, cz) {
+  const g = new THREE.Group();
+  const W = 30, D = 18, H = 10;
+  const body = makeBoxBuilding(W, H, D, '#9a5346', '#2b2f36', 0x7a3a30);
+  body.position.y = H / 2; g.add(body);
+  g.add(makeGableRoof(W, D, H, 4.2, roofMatColor(0xffffff, 9, 4), 0x9a5346));
+  const glass = new THREE.MeshStandardMaterial({ color: 0x2a3f4c, roughness: 0.2, metalness: 0.3 });
+  for (let i = -3; i <= 3; i++) {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(1.8, 5.2, 0.12), glass);
+    w.position.set(i * 3.2, 4.4, D / 2 + 0.05); g.add(w);
+  }
+  g.position.set(cx, 0, cz);
+  return g;
+}
+scene.add(buildHall(84.7, -0.5));
+
+/* ---------- 道路与铺装 ---------- */
+
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x3c4045, roughness: 0.95 });
+const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x4e5257, roughness: 0.95 });
+const paveMat = new THREE.MeshStandardMaterial({ color: 0xc9c3b6, roughness: 0.95 });
+const paveMat2 = new THREE.MeshStandardMaterial({ color: 0xcfcabd, roughness: 0.95 });
+const lawnMat = new THREE.MeshStandardMaterial({ color: 0x4c7d3e, roughness: 0.95 });
+function addPlane(w, d, x, z, mat, y = 0.02) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
+  return m;
+}
+addPlane(94, 8, -41, -12, roadMat);        // 大门内东西向道路
+addPlane(64, 16, 38, -12, asphaltMat);     // 南停车场（大门东侧）
+addPlane(4.5, 208, -5.5, -120, roadMat);   // 跑道西侧南北向道路
+addPlane(36, 38, -30, -149.5, paveMat);    // 明德楼与行知楼之间的广场
+addPlane(62, 24, 37, -32, paveMat2);       // 南广场（跑道南侧花园）
+addPlane(62, 27, 26, -242, asphaltMat);    // 北停车场
+addPlane(64, 10, -40, -72, asphaltMat);    // 行知楼南侧停车带
+// 南广场绿篱花坛
+[[18, -38.5], [42, -38.5], [18, -25.5], [42, -25.5]].forEach(([x, z]) => addPlane(14, 3, x, z, lawnMat, 0.045));
+
+/* ---------- 车辆 / 车棚 ---------- */
+
+function makeCar(color) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.62, 4.2),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.3 }));
+  body.position.y = 0.55; body.castShadow = true; g.add(body);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.55, 2.2),
+    new THREE.MeshStandardMaterial({ color: 0x1c242c, roughness: 0.25, metalness: 0.4 }));
+  cabin.position.set(0, 1.12, -0.15); g.add(cabin);
+  return g;
+}
+const carColors = [0xf0f0f0, 0x2c2f33, 0x9aa0a6, 0x8a1f1f, 0x20406a, 0xe8e8e8, 0x8a6a2a, 0x3a4a3a];
+function placeCar(x, z, ry, i) {
+  const c = makeCar(carColors[i % carColors.length]);
+  c.position.set(x, 0.02, z); c.rotation.y = ry; scene.add(c);
+}
+// 南停车场两排
+for (let i = 0; i < 9; i++) {
+  const x = 9.5 + i * 4.8;
+  if ((i * 7 + 2) % 10 < 8) placeCar(x, -17, 0, i);
+  if ((i * 5 + 1) % 10 < 6) placeCar(x, -7, Math.PI, i + 3);
+}
+// 北停车场一排（车头朝东西）
+for (let i = 0; i < 12; i++) {
+  if ((i * 3 + 1) % 10 < 7) placeCar(1 + i * 4.8, -240, Math.PI / 2, i + 1);
+}
+// 行知楼南侧停车带
+for (let i = 0; i < 9; i++) {
+  if ((i * 3 + 2) % 10 < 6) placeCar(-68 + i * 6.4, -72, Math.PI / 2, i + 2);
+}
+// 非机动车棚（东南停车场东侧白色棚架）
+const shed = new THREE.Group();
+const shedMat = new THREE.MeshStandardMaterial({ color: 0xe8e8e4, roughness: 0.6 });
+const shedRoof = new THREE.Mesh(new THREE.BoxGeometry(13, 0.2, 13.5), shedMat);
+shedRoof.position.set(0, 3.0, 0); shedRoof.rotation.z = 0.05; shedRoof.castShadow = true; shed.add(shedRoof);
+[[-5.5, -5.5], [5.5, -5.5], [-5.5, 5.5], [5.5, 5.5]].forEach(([dx, dz]) => {
+  const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.0, 0.25), shedMat);
+  p.position.set(dx, 1.5, dz); p.castShadow = true; shed.add(p);
+});
+shed.position.set(61.5, 0, -13); scene.add(shed);
+
+/* ---------- 石牌坊（南广场） ---------- */
+
 function buildArchway(cx, cz) {
   const g = new THREE.Group();
   const stone = new THREE.MeshStandardMaterial({ color: 0xbab2a6, roughness: 0.95 });
@@ -845,34 +1158,40 @@ function buildArchway(cx, cz) {
   g.position.set(cx, 0, cz);
   return g;
 }
-scene.add(buildArchway(0, -8));
+scene.add(buildArchway(14, -32));
 
-// ---- 校园路网 ----
-const roadMat = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 });
-// 中央南北主干道（大门 → 校园纵深，介于西侧建筑与东侧操场之间，x∈[-2,2]）
-const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(4, 92), roadMat);
-mainRoad.rotation.x = -Math.PI / 2; mainRoad.position.set(0, 0.02, -44); mainRoad.receiveShadow = true; scene.add(mainRoad);
-// 入口广场（大门内、明德楼南）
-const plazaMat = new THREE.MeshStandardMaterial({ color: 0xb0aaa0, roughness: 0.9 });
-const plaza = new THREE.Mesh(new THREE.PlaneGeometry(22, 14), plazaMat);
-plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.015, -6); plaza.receiveShadow = true; scene.add(plaza);
+/* ---------- 校园绿化 ---------- */
 
-// ---- 校园绿化 ----
 function plantTree(x, z, s = 1) {
   const t = makeTree(); t.position.set(x, 0, z); t.scale.setScalar(s); scene.add(t);
 }
-// 主干道东侧（路与操场之间）成排
-for (let z = -12; z >= -72; z -= 6) plantTree(4.5, z, 0.9);
-// 建筑东侧（临主干道）绿化
-for (let z = -14; z >= -70; z -= 5) plantTree(-4.5, z, 0.85);
-// 建筑西侧外围
-for (let z = -14; z >= -74; z -= 5) plantTree(-50, z, 0.85);
-// 逸夫楼东侧（面向操场）几棵大树
-[0, 6].forEach(dz => plantTree(-4, -62 + dz, 1.1));
-// 明德楼南广场前
-[-2, 2].forEach(dx => plantTree(-26 + dx, -8, 0.9));
-// 西北篮球场周边
-[-16, -52].forEach(x => plantTree(x, -84, 0.9));
+const treeList = [];
+// 跑道北侧树带
+for (let x = 0; x <= 66; x += 6) treeList.push([x, -190 + (x % 12 ? 1.6 : 0), 1.0]);
+// 跑道东侧（与逸夫楼之间）
+for (let z = -178; z <= -122; z += 8) treeList.push([74.3, z, 0.95]);
+// 跑道西侧（路与跑道之间）
+for (let z = -176; z <= -54; z += 12) treeList.push([-2.1, z, 0.95]);
+// 南广场树阵
+for (let x = 12; x <= 62; x += 10) { treeList.push([x, -42, 0.9]); treeList.push([x, -22, 0.85]); }
+// 明德楼前广场边缘
+[[-46, -139], [-46, -159], [-16, -139], [-16, -159]].forEach(([x, z]) => treeList.push([x, z, 0.85]));
+// 行知楼内院
+treeList.push([-34, -104, 0.8]);
+// 行知楼与南侧宿舍之间
+for (let x = -70; x <= -14; x += 9) treeList.push([x, -79.3, 0.8]);
+// 西北篮球场外缘
+for (let z = -254; z <= -210; z += 9) treeList.push([-61.5, z, 0.9]);
+for (let x = -56; x <= -18; x += 8) treeList.push([x, -263, 0.9]);
+// 西边界
+for (let z = -196; z <= -70; z += 12) treeList.push([-77.5, z, 0.9]);
+// 北侧
+treeList.push([-13, -250, 0.9], [2, -200, 0.95], [60, -247, 0.9], [45, -200, 0.9]);
+// 大门内两侧
+treeList.push([-11.5, -6.5, 0.85], [17, -3.5, 0.9], [24, -3.5, 0.85]);
+// 东南
+treeList.push([47, 12, 0.9], [62, 13, 0.9]);
+treeList.forEach(([x, z, s]) => plantTree(x, z, s));
 
 /* ============ 远景建筑剪影 ============ */
 
@@ -884,12 +1203,17 @@ function makeBgBuilding(w, h, d, color, x, z) {
   return m;
 }
 // 校园外围远处城市剪影（避免与校园建筑重叠）
-scene.add(makeBgBuilding(34, 24, 14, 0xd8d2c4, -78, -58));
-scene.add(makeBgBuilding(28, 18, 12, 0xccc5b5, 78, -52));
-scene.add(makeBgBuilding(24, 28, 14, 0xd2cbc0, 0, -118));
-scene.add(makeBgBuilding(30, 20, 12, 0xccc5b5, 68, -92));
-scene.add(makeBgBuilding(26, 22, 12, 0xd8d2c4, -72, 18));
-scene.add(makeBgBuilding(22, 16, 10, 0xd2cbc0, 72, 14));
+scene.add(makeBgBuilding(36, 22, 14, 0xccc5b5, -62, -322));
+scene.add(makeBgBuilding(30, 26, 14, 0xd8d2c4, 8, -326));
+scene.add(makeBgBuilding(34, 20, 14, 0xd2cbc0, 88, -320));
+scene.add(makeBgBuilding(30, 26, 14, 0xd8d2c4, -124, -244));
+scene.add(makeBgBuilding(28, 20, 14, 0xccc5b5, -122, -160));
+scene.add(makeBgBuilding(32, 22, 14, 0xd2cbc0, -120, -78));
+scene.add(makeBgBuilding(30, 28, 14, 0xd8d2c4, 132, -222));
+scene.add(makeBgBuilding(28, 20, 14, 0xccc5b5, 134, -132));
+scene.add(makeBgBuilding(30, 18, 14, 0xd2cbc0, 130, -44));
+scene.add(makeBgBuilding(34, 20, 14, 0xccc5b5, -74, 46));
+scene.add(makeBgBuilding(30, 24, 14, 0xd8d2c4, 70, 46));
 
 /* ============ 渲染循环 ============ */
 
