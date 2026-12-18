@@ -24,6 +24,31 @@
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     background: #cfe3f0; color: #334; font-size: 14px; z-index: 20;
   }
+  #app canvas { touch-action: none; }
+  #fpToggle {
+    position: fixed; right: 18px; top: 16px; z-index: 15;
+    padding: 9px 16px; border-radius: 22px; border: 1px solid rgba(255,255,255,.45);
+    background: rgba(18,28,38,.68); color: #fff; font-size: 14px; cursor: pointer;
+    backdrop-filter: blur(4px); user-select: none; touch-action: manipulation;
+  }
+  #fpToggle:hover { background: rgba(30,50,70,.88); }
+  #fpToggle.active { background: rgba(190,60,40,.88); }
+  #dpad {
+    position: fixed; left: 22px; bottom: 24px; z-index: 15; display: none;
+    grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(2, 58px); gap: 8px;
+  }
+  body.walk #dpad { display: grid; }
+  .dpad-btn {
+    width: 58px; height: 58px; border-radius: 14px; border: 1px solid rgba(255,255,255,.4);
+    background: rgba(18,28,38,.62); color: #fff; font-size: 22px; line-height: 1;
+    cursor: pointer; user-select: none; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dpad-btn:active, .dpad-btn.on { background: rgba(220,120,60,.9); }
+  .dpad-btn.up { grid-column: 2; grid-row: 1; }
+  .dpad-btn.left { grid-column: 1; grid-row: 2; }
+  .dpad-btn.down { grid-column: 2; grid-row: 2; }
+  .dpad-btn.right { grid-column: 3; grid-row: 2; }
 </style>
 <script type="importmap">
 {
@@ -41,6 +66,13 @@
   <p>3D 还原预览 · 校门门楼 · 明德楼 · 逸夫楼 · 女生寝室 · 临街大楼 · 操场</p>
 </div>
 <div class="hint">左键拖动旋转 · 右键拖动平移 · 滚轮缩放</div>
+<button id="fpToggle" title="进入校园第一视角漫游">🚶 第一视角</button>
+<div id="dpad">
+  <button class="dpad-btn up" data-k="f" title="前进">▲</button>
+  <button class="dpad-btn left" data-k="l" title="左移">◀</button>
+  <button class="dpad-btn down" data-k="b" title="后退">▼</button>
+  <button class="dpad-btn right" data-k="r" title="右移">▶</button>
+</div>
 <div id="loading">加载中…</div>
 
 <script type="module">
@@ -1322,13 +1354,152 @@ scene.add(makeBgBuilding(30, 18, 14, 0xd2cbc0, 130, -44));
 scene.add(makeBgBuilding(34, 20, 14, 0xccc5b5, -74, 46));
 scene.add(makeBgBuilding(30, 24, 14, 0xd8d2c4, 70, 46));
 
+/* ============ 第一视角（漫游模式） ============ */
+
+// 建筑碰撞盒 [x1, x2, z1, z2]
+const colliders = [
+  [-72, -8, -187, -169],        // 明德楼
+  [-72.5, -9.5, -130, -80],     // 逸夫楼
+  [80, 100, -182.5, -115.5],    // 临街大楼
+  [-4, 56, -227, -213],         // 女生寝室
+  [-8.25, -1.75, -277.25, -256.75], // 白色窄楼
+  [0.5, 13.5, -274.5, -255.5],  // 小卖部
+  [16.75, 34.25, -273, -255],   // 中栋
+  [35, 46, -273.5, -256.5],     // 东栋 A
+  [46.5, 56.5, -273.5, -251.5], // 东栋 B
+  [-80.5, -43.5, -64.5, -45.5], // 西南蓝顶楼 A
+  [-41, -12, -64.5, -45.5],     // 西南蓝顶楼 B
+  [-82.5, -11.5, -41.25, -24.75], // 西南灰顶长楼
+  [-80.5, -59.5, 1, 15], [-56.5, -35.5, 1, 15], [-32.5, -11.5, 1, 15], // 南侧西长楼 ×3
+  [69.7, 99.7, -9.5, 8.5],      // 南侧东长楼
+  [8.5, 13.5, 0, 6],            // 校门左侧校名楼
+];
+const WALK_BOUNDS = { x1: -98, x2: 110, z1: -300, z2: 26 };
+function walkBlocked(x, z) {
+  if (x < WALK_BOUNDS.x1 || x > WALK_BOUNDS.x2 || z < WALK_BOUNDS.z1 || z > WALK_BOUNDS.z2) return true;
+  for (const c of colliders) {
+    if (x > c[0] - 0.5 && x < c[1] + 0.5 && z > c[2] - 0.5 && z < c[3] + 0.5) return true;
+  }
+  return false;
+}
+
+const fp = {
+  on: false, yaw: 0, pitch: 0,
+  pos: new THREE.Vector3(),
+  keys: { f: false, b: false, l: false, r: false, run: false },
+};
+const savedCam = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
+const fpToggle = document.getElementById('fpToggle');
+const hintEl = document.querySelector('.hint');
+const HINT_ORBIT = '左键拖动旋转 · 右键拖动平移 · 滚轮缩放';
+const HINT_WALK = '拖动屏幕转头 · WASD / 方向键 / 按钮移动 · Shift 加速 · 点右上角返回全景';
+
+function enterWalk() {
+  savedCam.pos.copy(camera.position);
+  savedCam.target.copy(controls.target);
+  fp.on = true;
+  fp.yaw = 0; fp.pitch = 0;
+  fp.pos.set(18.5, 0, -6); // 校门内广场起步，面向校园（北）
+  for (const k in fp.keys) fp.keys[k] = false;
+  camera.fov = 68; camera.updateProjectionMatrix();
+  camera.rotation.order = 'YXZ';
+  camera.position.set(fp.pos.x, 1.7, fp.pos.z);
+  camera.rotation.set(0, 0, 0, 'YXZ');
+  controls.enabled = false;
+  document.body.classList.add('walk');
+  fpToggle.textContent = '↩ 返回全景';
+  fpToggle.classList.add('active');
+  hintEl.textContent = HINT_WALK;
+}
+function exitWalk() {
+  fp.on = false;
+  for (const k in fp.keys) fp.keys[k] = false;
+  camera.fov = 45; camera.updateProjectionMatrix();
+  camera.position.copy(savedCam.pos);
+  controls.target.copy(savedCam.target);
+  controls.enabled = true;
+  controls.update();
+  document.body.classList.remove('walk');
+  fpToggle.textContent = '🚶 第一视角';
+  fpToggle.classList.remove('active');
+  hintEl.textContent = HINT_ORBIT;
+}
+fpToggle.addEventListener('click', () => { fp.on ? exitWalk() : enterWalk(); });
+
+// 键盘：WASD / 方向键移动，Shift 加速
+const keyMap = {
+  KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b',
+  KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r',
+};
+window.addEventListener('keydown', e => {
+  if (!fp.on) return;
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { fp.keys.run = true; return; }
+  const k = keyMap[e.code];
+  if (k) { fp.keys[k] = true; e.preventDefault(); }
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { fp.keys.run = false; return; }
+  const k = keyMap[e.code];
+  if (k) fp.keys[k] = false;
+});
+window.addEventListener('blur', () => { for (const k in fp.keys) fp.keys[k] = false; });
+
+// 屏幕方向按钮（支持触屏 / 鼠标按住）
+document.querySelectorAll('.dpad-btn').forEach(btn => {
+  const k = btn.dataset.k;
+  const on = e => { e.preventDefault(); fp.keys[k] = true; btn.classList.add('on'); };
+  const off = () => { fp.keys[k] = false; btn.classList.remove('on'); };
+  btn.addEventListener('pointerdown', on);
+  btn.addEventListener('pointerup', off);
+  btn.addEventListener('pointercancel', off);
+  btn.addEventListener('pointerleave', off);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// 第一视角拖动转头（鼠标 / 触屏单指）
+let lookDrag = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (!fp.on) return;
+  lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!fp.on || !lookDrag || e.pointerId !== lookDrag.id) return;
+  const dx = e.clientX - lookDrag.x, dy = e.clientY - lookDrag.y;
+  lookDrag.x = e.clientX; lookDrag.y = e.clientY;
+  fp.yaw -= dx * 0.0026;
+  fp.pitch = Math.max(-1.15, Math.min(1.15, fp.pitch - dy * 0.0026));
+});
+const endLook = e => { if (lookDrag && e.pointerId === lookDrag.id) lookDrag = null; };
+renderer.domElement.addEventListener('pointerup', endLook);
+renderer.domElement.addEventListener('pointercancel', endLook);
+
 /* ============ 渲染循环 ============ */
 
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
-  const dt = clock.getDelta();
-  controls.update();
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (fp.on) {
+    const speed = fp.keys.run ? 9.5 : 4.5;
+    let f = (fp.keys.f ? 1 : 0) - (fp.keys.b ? 1 : 0);
+    let r = (fp.keys.r ? 1 : 0) - (fp.keys.l ? 1 : 0);
+    if (f || r) {
+      const inv = 1 / Math.hypot(f, r);
+      f *= inv; r *= inv;
+      const sy = Math.sin(fp.yaw), cy = Math.cos(fp.yaw);
+      const dx = (-sy * f + cy * r) * speed * dt;
+      const dz = (-cy * f - sy * r) * speed * dt;
+      const nx = fp.pos.x + dx;
+      if (!walkBlocked(nx, fp.pos.z)) fp.pos.x = nx;
+      const nz = fp.pos.z + dz;
+      if (!walkBlocked(fp.pos.x, nz)) fp.pos.z = nz;
+    }
+    camera.position.set(fp.pos.x, 1.7, fp.pos.z);
+    camera.rotation.set(fp.pitch, fp.yaw, 0, 'YXZ');
+  } else {
+    controls.update();
+  }
   renderer.render(scene, camera);
 }
 animate();
