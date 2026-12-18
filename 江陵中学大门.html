@@ -38,7 +38,7 @@
 <div id="app"></div>
 <div class="overlay">
   <h1>湖北省荆州市江陵中学 · 校园全景</h1>
-  <p>3D 还原预览 · 大门 · 明德楼 · 行知楼 · 逸夫楼 · 操场 · 篮球场</p>
+  <p>3D 还原预览 · 校门门楼 · 明德楼 · 逸夫楼 · 女生寝室 · 临街大楼 · 操场</p>
 </div>
 <div class="hint">左键拖动旋转 · 右键拖动平移 · 滚轮缩放</div>
 <div id="loading">加载中…</div>
@@ -211,7 +211,7 @@ scene.add(fill);
 
 // 檐下暖光：照亮横批金字与红灯笼
 const eaveLight = new THREE.PointLight(0xffd9a0, 1.1, 16, 2);
-eaveLight.position.set(0, 3.7, 0.8);
+eaveLight.position.set(18.5, 3.7, 3.8);
 scene.add(eaveLight);
 
 /* ============ 地面 ============ */
@@ -258,6 +258,7 @@ function slopeGeometry(W, yr, ye, d) {
 /* ============ 大门主体 ============ */
 
 const gate = new THREE.Group();
+gate.position.set(18.5, 0, 3); // 校门门楼：按标名坐标图定位于 (318, 730) px
 scene.add(gate);
 
 const COL_Y = 2.0;       // 立柱中心高（立柱高 4m）
@@ -426,7 +427,7 @@ function makeGateBuilding() {
   return b;
 }
 const leftBuilding = makeGateBuilding();
-leftBuilding.position.set(-7.4, 0, 0);
+leftBuilding.position.set(11.1, 0, 3);
 scene.add(leftBuilding);
 
 // （2026 正视图中无红灯笼，已移除）
@@ -483,11 +484,11 @@ gate.add(slideRight);
 const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbb893, roughness: 0.9 });
 const wallCapMat = new THREE.MeshStandardMaterial({ color: 0xb5a07a, roughness: 0.85 });
 const rightWall = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.7, 0.5), wallMat);
-rightWall.position.set(7.5, 0.85, 0);
+rightWall.position.set(26, 0.85, 3);
 rightWall.castShadow = true; rightWall.receiveShadow = true;
 scene.add(rightWall);
 const rightCap = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 0.62), wallCapMat);
-rightCap.position.set(7.5, 1.77, 0);
+rightCap.position.set(26, 1.77, 3);
 scene.add(rightCap);
 
 /* ============ 两侧铁艺围栏 ============ */
@@ -510,12 +511,12 @@ function makeFence(width) {
   return g;
 }
 // 右侧外围铁艺围栏（左侧现为建筑，不再设围栏）
-const fenceR = makeFence(3.0); fenceR.position.set(11.5, 0, 0); scene.add(fenceR);
+const fenceR = makeFence(3.0); fenceR.position.set(30, 0, 3); scene.add(fenceR);
 // 围栏立柱
 const postMat = new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: 0.6, metalness: 0.5 });
-[10.0, 13.0].forEach(x => {
+[28.5, 31.5].forEach(x => {
   const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 0.12), postMat);
-  p.position.set(x, 0.9, 0); p.castShadow = true; scene.add(p);
+  p.position.set(x, 0.9, 3); p.castShadow = true; scene.add(p);
 });
 
 /* ============ 背景树 ============ */
@@ -537,8 +538,7 @@ function makeTree() {
 }
 // 仅保留大门外围（南侧）背景树；校园内绿化见下方 plantTree
 const treeSpots = [
-  [-15, 8], [-13, 3], [-16, 12], [-14, 14],
-  [13, 4], [14, 9], [15, 2], [16, 12], [14, 14],
+  [6, 9], [5, 14], [34, 9], [36, 14], [41, 11], [46, 13], [52, 12],
 ];
 treeSpots.forEach(([x, z]) => {
   const t = makeTree();
@@ -836,7 +836,7 @@ function buildMingde(cx, cz) {
 }
 scene.add(buildMingde(-40, -178));
 
-// ---- 行知楼（西侧中南部：63×50 合院教学楼，蓝屋顶+青色楼梯间顶，东侧入口朝操场）----
+// ---- 逸夫楼（西侧中南部：63×50 合院教学楼，蓝屋顶+青色楼梯间顶，东侧入口朝操场；图注 (135,480)px）----
 function buildXingzhi(cx, cz) {
   const g = new THREE.Group();
   const W = 63, D = 50, H = 17, t = 9;
@@ -904,7 +904,7 @@ function buildXingzhi(cx, cz) {
   const led = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 6.6),
     new THREE.MeshStandardMaterial({ color: 0xd62828, emissive: 0xb01818, emissiveIntensity: 0.9, roughness: 0.5 }));
   led.position.set(ex + 0.5, 4.85, 0); g.add(led);
-  const signTex = makeTextTexture({ text: '行知楼', bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 150 });
+  const signTex = makeTextTexture({ text: '逸夫楼', bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 150 });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.05),
     new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }));
   sign.rotation.y = Math.PI / 2; sign.position.set(ex + 0.42, 6.6, 0); g.add(sign);
@@ -913,14 +913,14 @@ function buildXingzhi(cx, cz) {
 }
 scene.add(buildXingzhi(-41, -105));
 
-// ---- 逸夫楼（东侧：7 层米黄长楼 20×67×24，西立面深蓝玻璃楼梯间，面向操场）----
+// ---- 临街大楼（东侧：7 层米黄长楼 20×67×24，西立面深蓝玻璃楼梯间，面向操场；图注 (545,345)px）----
 function buildYifu(cx, cz) {
   const g = new THREE.Group();
   const W = 20, D = 67, H = 24;
-  const body = makeBoxBuilding(W, H, D, '#e8d9b6', '#26323c', 0x4d7391);
+  const body = makeBoxBuilding(W, H, D, '#e8d9b6', '#26323c', 0x46525c);
   body.position.y = H / 2; g.add(body);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 1.6, 0.9, D + 1.6),
-    new THREE.MeshStandardMaterial({ color: 0x4d7391, roughness: 0.5, metalness: 0.3 }));
+    new THREE.MeshStandardMaterial({ color: 0x46525c, roughness: 0.55, metalness: 0.25 }));
   roof.position.y = H + 0.45; roof.castShadow = true; g.add(roof);
   [[-3, -20], [2, 4], [-2, 24]].forEach(([x, z]) => {
     const u = new THREE.Mesh(new THREE.BoxGeometry(4, 1.2, 5),
@@ -956,7 +956,7 @@ function buildYifu(cx, cz) {
   soil.position.set(-W / 2 - 7.8, 0.98, 0); g.add(soil);
   const tree = makeTree(); tree.scale.setScalar(0.95); tree.position.set(-W / 2 - 7.8, 0.85, 0); g.add(tree);
   // 楼名牌（朝西）
-  const signTex = makeTextTexture({ text: '逸夫楼', bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 150 });
+  const signTex = makeTextTexture({ text: '临街大楼', bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 150 });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.05),
     new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }));
   sign.rotation.y = -Math.PI / 2; sign.position.set(-W / 2 - 0.86, 5.6, 0); g.add(sign);
@@ -965,7 +965,7 @@ function buildYifu(cx, cz) {
 }
 scene.add(buildYifu(90, -149));
 
-// ---- 北侧长楼（跑道正北：60×14×18，米黄+白色横带立面，蓝色屋顶）----
+// ---- 女生寝室（跑道正北：60×14×18，米黄+白色横带立面，蓝色屋顶；图注 (345,205)px）----
 function buildNorthHall(cx, cz) {
   const g = new THREE.Group();
   const W = 60, D = 14, H = 18;
@@ -986,6 +986,10 @@ function buildNorthHall(cx, cz) {
   const canopy = new THREE.Mesh(new THREE.BoxGeometry(10, 0.3, 3.2),
     new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.6 }));
   canopy.position.set(0, 4.2, D / 2 + 1.7); canopy.castShadow = true; g.add(canopy);
+  const signTex = makeTextTexture({ text: '女生寝室', bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 150 });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.35),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }));
+  sign.position.set(0, 5.9, D / 2 + 0.38); g.add(sign);
   g.position.set(cx, 0, cz);
   return g;
 }
@@ -1001,16 +1005,38 @@ function buildOldBlock(cx, cz, W, D, H, roofTint, wallColor = '#efe4cc') {
   g.position.set(cx, 0, cz);
   return g;
 }
-// 白色窄楼（西端）
+// 白色窄楼（最西端）
 const whiteTower = makeBoxBuilding(6.5, 15, 20.5, '#e9e4da', '#3a4a56', 0xcfcabf);
 whiteTower.position.set(-5, 7.5, -267); scene.add(whiteTower);
 const wtRoof = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.5, 21.1),
   new THREE.MeshStandardMaterial({ color: 0xd9d4c9, roughness: 0.8 }));
 wtRoof.position.set(-5, 15.25, -267); scene.add(wtRoof);
-scene.add(buildOldBlock(10, -265, 17, 19.5, 14, 0xffffff));
-scene.add(buildOldBlock(26.5, -264, 15, 17.5, 13, 0xffd3b0));
-scene.add(buildOldBlock(40, -265.5, 11, 16, 13, 0xffbd96));
-scene.add(buildOldBlock(50.5, -263.5, 11, 24, 15, 0xffffff));
+
+// 正立面小牌
+function addFacadeSign(group, text, y, w = 3.6, h = 0.9) {
+  const t = makeTextTexture({ text, bg: '#7a1f1f', fg: '#f0d060', w: 1024, h: 256, fontSize: 140 });
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
+  const depth = group.userData.depth || 10;
+  s.position.set(0, y, depth / 2 + 0.32); group.add(s);
+  return s;
+}
+// 小卖部（白墙红瓦小屋 + 红色雨棚；图注 (282,92)px）
+const shopBlock = buildOldBlock(7, -265, 13, 19, 9.5, 0xffffff, '#efe9dc');
+shopBlock.userData.depth = 19; scene.add(shopBlock);
+addFacadeSign(shopBlock, '小卖部', 6.3, 3.4, 0.85);
+const awning = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.5, 1.7),
+  new THREE.MeshStandardMaterial({ color: 0xb83232, roughness: 0.6 }));
+awning.position.set(7, 3.3, -265 + 19 / 2 + 0.8); awning.castShadow = true; scene.add(awning);
+// 中栋（橙红坡屋顶；图注 (330,92)px）
+const midBlock = buildOldBlock(25.5, -264, 17.5, 18, 13, 0xffcfa8);
+midBlock.userData.depth = 18; scene.add(midBlock);
+addFacadeSign(midBlock, '中栋', 10.2, 3.4, 0.85);
+// 东栋（两栋橙红/深红坡屋顶；图注 (390,95)px）
+const eastBlock = buildOldBlock(40.5, -265, 11, 17, 13, 0xffb890);
+eastBlock.userData.depth = 17; scene.add(eastBlock);
+addFacadeSign(eastBlock, '东栋', 10.2, 3.2, 0.8);
+scene.add(buildOldBlock(51.5, -262.5, 10, 22, 15, 0xffffff));
 
 // ---- 西南侧宿舍/附属楼群 ----
 function addFlatRoofBlock(cx, cz, W, D, H, wall, roofColor) {
@@ -1032,12 +1058,12 @@ scene.add(addFlatRoofBlock(-47, -33, 71, 16.5, 15, '#ded5c2', 0xb9b6ad));
   u.position.set(x, 16.3, z); u.castShadow = true; scene.add(u);
 });
 
-// ---- 南侧沿街民居（棕瓦坡顶，大门西侧）----
-scene.add(buildOldBlock(-76, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
-scene.add(buildOldBlock(-52, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
-scene.add(buildOldBlock(-28, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
+// ---- 南侧西长楼（棕瓦坡顶排楼，校门西侧；图注 (150,735)px）----
+scene.add(buildOldBlock(-70, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
+scene.add(buildOldBlock(-46, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
+scene.add(buildOldBlock(-22, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
 
-// ---- 东南角大礼堂/报告厅（红瓦大屋顶）----
+// ---- 南侧东长楼（红瓦大屋顶；图注 (495,728)px）----
 function buildHall(cx, cz) {
   const g = new THREE.Group();
   const W = 30, D = 18, H = 10;
@@ -1066,13 +1092,14 @@ function addPlane(w, d, x, z, mat, y = 0.02) {
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
   return m;
 }
-addPlane(94, 8, -41, -12, roadMat);        // 大门内东西向道路
-addPlane(64, 16, 38, -12, asphaltMat);     // 南停车场（大门东侧）
-addPlane(4.5, 208, -5.5, -120, roadMat);   // 跑道西侧南北向道路
-addPlane(36, 38, -30, -149.5, paveMat);    // 明德楼与行知楼之间的广场
-addPlane(62, 24, 37, -32, paveMat2);       // 南广场（跑道南侧花园）
-addPlane(62, 27, 26, -242, asphaltMat);    // 北停车场
-addPlane(64, 10, -40, -72, asphaltMat);    // 行知楼南侧停车带
+addPlane(162, 10, -7, -15.5, roadMat);        // 校门北侧东西向道路
+addPlane(37, 15.5, 50.5, -2.75, asphaltMat);  // 南停车场（校门东侧）
+addPlane(4.5, 204, -5.5, -122.5, roadMat);    // 跑道西侧南北向道路
+addPlane(36, 38, -30, -149.5, paveMat);       // 明德楼与逸夫楼之间的广场
+addPlane(62, 24, 37, -32, paveMat2);          // 南广场（跑道南侧花园）
+addPlane(22, 10.5, 18.5, -5.2, paveMat2, 0.025); // 校门内广场铺地
+addPlane(62, 27, 26, -242, asphaltMat);       // 北停车场
+addPlane(64, 10, -40, -72, asphaltMat);       // 逸夫楼南侧停车带
 // 南广场绿篱花坛
 [[18, -38.5], [42, -38.5], [18, -25.5], [42, -25.5]].forEach(([x, z]) => addPlane(14, 3, x, z, lawnMat, 0.045));
 
@@ -1093,17 +1120,17 @@ function placeCar(x, z, ry, i) {
   const c = makeCar(carColors[i % carColors.length]);
   c.position.set(x, 0.02, z); c.rotation.y = ry; scene.add(c);
 }
-// 南停车场两排
+// 南停车场（校门东侧）两排
 for (let i = 0; i < 9; i++) {
-  const x = 9.5 + i * 4.8;
-  if ((i * 7 + 2) % 10 < 8) placeCar(x, -17, 0, i);
-  if ((i * 5 + 1) % 10 < 6) placeCar(x, -7, Math.PI, i + 3);
+  const x = 34.5 + i * 4.0;
+  if ((i * 7 + 2) % 10 < 8) placeCar(x, -7, 0, i);
+  if ((i * 5 + 1) % 10 < 6) placeCar(x, 1.2, Math.PI, i + 3);
 }
 // 北停车场一排（车头朝东西）
 for (let i = 0; i < 12; i++) {
   if ((i * 3 + 1) % 10 < 7) placeCar(1 + i * 4.8, -240, Math.PI / 2, i + 1);
 }
-// 行知楼南侧停车带
+// 逸夫楼南侧停车带
 for (let i = 0; i < 9; i++) {
   if ((i * 3 + 2) % 10 < 6) placeCar(-68 + i * 6.4, -72, Math.PI / 2, i + 2);
 }
@@ -1116,7 +1143,7 @@ shedRoof.position.set(0, 3.0, 0); shedRoof.rotation.z = 0.05; shedRoof.castShado
   const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.0, 0.25), shedMat);
   p.position.set(dx, 1.5, dz); p.castShadow = true; shed.add(p);
 });
-shed.position.set(61.5, 0, -13); scene.add(shed);
+shed.position.set(62, 0, -2.5); scene.add(shed);
 
 /* ---------- 石牌坊（南广场） ---------- */
 
@@ -1168,7 +1195,7 @@ function plantTree(x, z, s = 1) {
 const treeList = [];
 // 跑道北侧树带
 for (let x = 0; x <= 66; x += 6) treeList.push([x, -190 + (x % 12 ? 1.6 : 0), 1.0]);
-// 跑道东侧（与逸夫楼之间）
+// 跑道东侧（与临街大楼之间）
 for (let z = -178; z <= -122; z += 8) treeList.push([74.3, z, 0.95]);
 // 跑道西侧（路与跑道之间）
 for (let z = -176; z <= -54; z += 12) treeList.push([-2.1, z, 0.95]);
@@ -1176,9 +1203,9 @@ for (let z = -176; z <= -54; z += 12) treeList.push([-2.1, z, 0.95]);
 for (let x = 12; x <= 62; x += 10) { treeList.push([x, -42, 0.9]); treeList.push([x, -22, 0.85]); }
 // 明德楼前广场边缘
 [[-46, -139], [-46, -159], [-16, -139], [-16, -159]].forEach(([x, z]) => treeList.push([x, z, 0.85]));
-// 行知楼内院
+// 逸夫楼内院
 treeList.push([-34, -104, 0.8]);
-// 行知楼与南侧宿舍之间
+// 逸夫楼与南侧宿舍之间
 for (let x = -70; x <= -14; x += 9) treeList.push([x, -79.3, 0.8]);
 // 西北篮球场外缘
 for (let z = -254; z <= -210; z += 9) treeList.push([-61.5, z, 0.9]);
@@ -1187,10 +1214,10 @@ for (let x = -56; x <= -18; x += 8) treeList.push([x, -263, 0.9]);
 for (let z = -196; z <= -70; z += 12) treeList.push([-77.5, z, 0.9]);
 // 北侧
 treeList.push([-13, -250, 0.9], [2, -200, 0.95], [60, -247, 0.9], [45, -200, 0.9]);
-// 大门内两侧
-treeList.push([-11.5, -6.5, 0.85], [17, -3.5, 0.9], [24, -3.5, 0.85]);
+// 校门内两侧
+treeList.push([7.5, -8, 0.85], [29.5, -8, 0.85]);
 // 东南
-treeList.push([47, 12, 0.9], [62, 13, 0.9]);
+treeList.push([42, 12, 0.9], [60, 12, 0.9]);
 treeList.forEach(([x, z, s]) => plantTree(x, z, s));
 
 /* ============ 远景建筑剪影 ============ */
