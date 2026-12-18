@@ -1332,6 +1332,27 @@ treeList.push([7.5, -8, 0.85], [29.5, -8, 0.85]);
 treeList.push([42, 12, 0.9], [60, 12, 0.9]);
 treeList.forEach(([x, z, s]) => plantTree(x, z, s));
 
+/* ============ 第一视角人物模型 ============ */
+
+// 第一视角人物模型：行走时低头可见的双腿（带迈步摆动动画）
+const selfBody = new THREE.Group();
+const selfLegMat = new THREE.MeshStandardMaterial({ color: 0x4a5f8a, roughness: 0.85 });
+const selfShoeMat = new THREE.MeshStandardMaterial({ color: 0xe6e6e6, roughness: 0.85 });
+function makeSelfLeg(side) {
+  const pivot = new THREE.Group();
+  pivot.position.set(side * 0.10, 0.82, -0.36);
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.16), selfLegMat);
+  l.position.y = -0.36; l.castShadow = true; pivot.add(l);
+  const s = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.10, 0.25), selfShoeMat);
+  s.position.set(0, -0.77, -0.04); pivot.add(s);
+  selfBody.add(pivot);
+  return pivot;
+}
+const selfLegL = makeSelfLeg(-1), selfLegR = makeSelfLeg(1);
+selfBody.visible = false;
+scene.add(selfBody);
+let selfLegSwing = 0;
+
 /* ============ 远景建筑剪影 ============ */
 
 function makeBgBuilding(w, h, d, color, x, z) {
@@ -1414,6 +1435,7 @@ function enterWalk() {
 function exitWalk() {
   fp.on = false;
   for (const k in fp.keys) fp.keys[k] = false;
+  selfBody.visible = false;
   camera.fov = 45; camera.updateProjectionMatrix();
   camera.position.copy(savedCam.pos);
   controls.target.copy(savedCam.target);
@@ -1497,6 +1519,15 @@ function animate() {
     }
     camera.position.set(fp.pos.x, 1.7, fp.pos.z);
     camera.rotation.set(fp.pitch, fp.yaw, 0, 'YXZ');
+    // 第一视角自身模型：位置/朝向同步，行走时双腿摆动（低头可见）
+    selfBody.visible = true;
+    selfBody.position.set(fp.pos.x, 0, fp.pos.z);
+    selfBody.rotation.y = fp.yaw;
+    const moving = !!(f || r);
+    if (moving) selfLegSwing += dt * speed * 2.3;
+    const targetSw = moving ? Math.sin(selfLegSwing) * 0.5 : 0;
+    selfLegL.rotation.x += (targetSw - selfLegL.rotation.x) * Math.min(1, dt * 14);
+    selfLegR.rotation.x = -selfLegL.rotation.x;
   } else {
     controls.update();
   }
