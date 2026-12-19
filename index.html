@@ -1422,42 +1422,64 @@ treeList.forEach(([x, z, s]) => plantTree(x, z, s));
 
 /* ============ 第一视角人物模型 ============ */
 
-// 第一视角人物模型：全身（低头可见躯干、双肩、双臂、双腿与鞋；行走时摆臂迈步）
+// 第一视角人物模型：全身（参照校服效果图：藏青 + 浅蓝 + 白，短袖 polo 上衣 + 藏青白条运动裤 + 白球鞋）
 const selfBody = new THREE.Group();
 const selfSkinMat = new THREE.MeshStandardMaterial({ color: 0xf0c8a0, roughness: 0.8 });
-const selfShirtMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.85 });
-const selfPantsMat = new THREE.MeshStandardMaterial({ color: 0x4a5f8a, roughness: 0.85 });
-const selfShoeMat = new THREE.MeshStandardMaterial({ color: 0xe6e6e6, roughness: 0.85 });
-// 躯干：胸腔 + 双肩 + 腰胯（头部不建，相机即眼睛位置）
-const selfChest = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.52, 0.20), selfShirtMat);
+const selfWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf3f3ef, roughness: 0.85 }); // 上衣白色主体 / 裤子白条 / 球鞋
+const selfNavyMat = new THREE.MeshStandardMaterial({ color: 0x1f2c4a, roughness: 0.85 });  // 藏青：袖 / 领 / 裤
+const selfLightMat = new THREE.MeshStandardMaterial({ color: 0x8fb9e0, roughness: 0.8 });  // 浅蓝点缀
+// 躯干：白色胸腔 + 双肩 + 藏青腰胯（头部不建，相机即眼睛位置）
+const selfChest = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.52, 0.20), selfWhiteMat);
 selfChest.position.y = 1.16; selfChest.castShadow = true; selfBody.add(selfChest);
-const selfShoulders = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.20), selfShirtMat);
+// 上衣下摆浅蓝拼色条
+const selfHem = new THREE.Mesh(new THREE.BoxGeometry(0.385, 0.06, 0.205), selfLightMat);
+selfHem.position.y = 0.93; selfBody.add(selfHem);
+const selfShoulders = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.20), selfWhiteMat);
 selfShoulders.position.y = 1.36; selfShoulders.castShadow = true; selfBody.add(selfShoulders);
-const selfHips = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.20, 0.20), selfPantsMat);
+// 肩部藏青插肩袖拼块 + 浅蓝肩线（低头时辨认肩部造型）
+[-1, 1].forEach(s => {
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.145, 0.205), selfNavyMat);
+  cap.position.set(s * 0.20, 1.36, 0); selfBody.add(cap);
+  const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.148, 0.208), selfLightMat);
+  line.position.set(s * 0.145, 1.36, 0); selfBody.add(line);
+});
+const selfHips = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.20, 0.20), selfNavyMat);
 selfHips.position.y = 0.80; selfHips.castShadow = true; selfBody.add(selfHips);
-// 深蓝衣领（低头时辨认肩膀朝向）
-const selfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 16),
-  new THREE.MeshStandardMaterial({ color: 0x2f3d55, roughness: 0.8 }));
+// 藏青衣领 + 浅蓝内衬圈
+const selfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 16), selfNavyMat);
 selfCollar.rotation.x = Math.PI / 2; selfCollar.position.set(0, 1.435, 0); selfBody.add(selfCollar);
+const selfCollarIn = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.01, 8, 16), selfLightMat);
+selfCollarIn.rotation.x = Math.PI / 2; selfCollarIn.position.set(0, 1.442, 0); selfBody.add(selfCollarIn);
 function makeSelfArm(side) {
   const pivot = new THREE.Group();
   pivot.position.set(side * 0.28, 1.35, 0);
-  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 0.12), selfShirtMat);
-  sleeve.position.y = -0.17; sleeve.castShadow = true; pivot.add(sleeve);
-  const fore = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.30, 0.10), selfSkinMat);
-  fore.position.y = -0.47; fore.castShadow = true; pivot.add(fore);
+  // 藏青短袖 + 白色袖口边 + 小臂 + 手
+  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.30, 0.12), selfNavyMat);
+  sleeve.position.y = -0.15; sleeve.castShadow = true; pivot.add(sleeve);
+  const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.025, 0.125), selfWhiteMat);
+  cuff.position.y = -0.305; pivot.add(cuff);
+  const fore = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.34, 0.10), selfSkinMat);
+  fore.position.y = -0.49; fore.castShadow = true; pivot.add(fore);
   const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), selfSkinMat);
-  hand.position.y = -0.64; pivot.add(hand);
+  hand.position.y = -0.68; pivot.add(hand);
   selfBody.add(pivot);
   return pivot;
 }
 function makeSelfLeg(side) {
   const pivot = new THREE.Group();
   pivot.position.set(side * 0.10, 0.80, -0.50); // 双腿略前移，低头时从躯干前方露出
-  const l = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.72, 0.17), selfPantsMat);
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.72, 0.17), selfNavyMat);
   l.position.y = -0.36; l.castShadow = true; pivot.add(l);
-  const s = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.10, 0.25), selfShoeMat);
+  // 裤侧白条 + 浅蓝细条
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.70, 0.06), selfWhiteMat);
+  stripe.position.set(side * 0.08, -0.36, 0); pivot.add(stripe);
+  const stripe2 = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.70, 0.02), selfLightMat);
+  stripe2.position.set(side * 0.08, -0.36, 0.04); pivot.add(stripe2);
+  // 白色球鞋（鞋底藏青）
+  const s = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.25), selfWhiteMat);
   s.position.set(0, -0.75, -0.04); pivot.add(s);
+  const sole = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.03, 0.255), selfNavyMat);
+  sole.position.set(0, -0.805, -0.04); pivot.add(sole);
   selfBody.add(pivot);
   return pivot;
 }
