@@ -242,11 +242,13 @@ function stoneBg(ctx, w, h) {
 /* ============ 场景基础 ============ */
 
 const app = document.getElementById('app');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true }); // 对数深度缓冲：消除远处共面图层 z-fighting 频闪
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // 静态场景默认不重绘阴影贴图（避免全景静止时阴影边缘频闪）
+renderer.shadowMap.needsUpdate = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -1036,13 +1038,13 @@ function buildTrackField(cx, cz) {
   // 足球场草地
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(60, 74),
     new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.95 }));
-  pitch.rotation.x = -Math.PI / 2; pitch.position.y = 0.14; pitch.receiveShadow = true; g.add(pitch);
+  pitch.rotation.x = -Math.PI / 2; pitch.position.y = 0.17; pitch.receiveShadow = true; g.add(pitch);
   // 内场小篮球场 ×2（两端 D 区）
   const ct = makeSmallCourtTexture();
   const courtMat = new THREE.MeshStandardMaterial({ map: ct, roughness: 0.9 });
   [[-5.5, -45.5], [-5.5, 47.5]].forEach(([dx, dz]) => {
     const court = new THREE.Mesh(new THREE.PlaneGeometry(34, 15), courtMat);
-    court.rotation.x = -Math.PI / 2; court.position.set(dx, 0.15, dz); court.receiveShadow = true; g.add(court);
+    court.rotation.x = -Math.PI / 2; court.position.set(dx, 0.18, dz); court.receiveShadow = true; g.add(court);
   });
   // 内场小篮球场篮架（每片 2 个）
   const metal = new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: 0.5, metalness: 0.4 });
@@ -1070,7 +1072,7 @@ function buildTrackField(cx, cz) {
   const GW = 5.0, GH = 2.0, GD = 1.7, GBH = 0.9;
   [-1, 1].forEach(s => {
     const gp = new THREE.Group();
-    gp.position.set(0, 0.14, s * 36.0);
+    gp.position.set(0, 0.17, s * 36.0);
     const slopeLen = Math.hypot(GD, GH - GBH);
     [-1, 1].forEach(px => {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, GH, 10), postMat);
@@ -1878,6 +1880,7 @@ function exitWalk() {
   if (isTouchDevice) exitLandscape();
   for (const k in fp.keys) fp.keys[k] = false;
   selfBody.visible = false;
+  renderer.shadowMap.needsUpdate = true; // 退出漫游后重绘一次阴影
   camera.fov = 45; camera.updateProjectionMatrix();
   camera.position.copy(savedCam.pos);
   controls.target.copy(savedCam.target);
@@ -2020,6 +2023,9 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  // 全景相机拉远时用更大的近裁剪面，进一步提升深度精度（消除远处地面/跑道分层频闪）
+  const wantNear = fp.on ? 0.1 : 0.5;
+  if (camera.near !== wantNear) { camera.near = wantNear; camera.updateProjectionMatrix(); }
   if (fp.on) {
     const speed = (fp.keys.run || fp.run) ? 9.5 : 4.5;
     // 键盘（±1）与摇杆（连续量）合成移动向量
@@ -2080,6 +2086,7 @@ function animate() {
   } else {
     controls.update();
   }
+  if (fp.on) renderer.shadowMap.needsUpdate = true; // 漫游时人物/镜头移动，阴影随帧刷新
   renderer.render(scene, camera);
 }
 animate();
