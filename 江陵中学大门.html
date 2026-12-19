@@ -51,13 +51,14 @@
   .dpad-btn.right { grid-column: 3; grid-row: 2; }
   #jumpBtn {
     position: fixed; right: 30px; bottom: 36px; z-index: 15; display: none;
-    width: 88px; height: 88px; border-radius: 50%; border: 1px solid rgba(255,255,255,.45);
-    background: rgba(30,70,50,.68); color: #fff; font-size: 34px; line-height: 1;
+    width: 88px; height: 88px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28);
+    background: rgba(30,70,50,.18); color: rgba(255,255,255,.85); font-size: 34px; line-height: 1;
     cursor: pointer; user-select: none; touch-action: none;
     align-items: center; justify-content: center;
+    backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px);
   }
   body.walk #jumpBtn { display: flex; }
-  #jumpBtn:active, #jumpBtn.on { background: rgba(220,120,60,.9); }
+  #jumpBtn:active, #jumpBtn.on { background: rgba(220,120,60,.72); }
 </style>
 <script type="importmap">
 {
