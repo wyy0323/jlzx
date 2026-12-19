@@ -6,8 +6,9 @@
 <title>江陵中学 · 校园全景 3D 还原</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #cfe3f0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
-  #app { position: fixed; inset: 0; }
+  html, body { width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #cfe3f0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; }
+  /* 3D 画面铺满整个屏幕（含手机地址栏伸缩 / 刘海屏安全区） */
+  #app { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; }
   .overlay {
     position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 10;
     color: #fff; pointer-events: none; text-align: center;
@@ -24,24 +25,26 @@
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     background: #cfe3f0; color: #334; font-size: 14px; z-index: 20;
   }
-  #app canvas { touch-action: none; }
-  #fpToggle {
+  #app canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+  /* 设置按钮（右上角） */
+  #settingsBtn {
     position: fixed; right: 18px; top: 16px; z-index: 15;
     padding: 9px 16px; border-radius: 22px; border: 1px solid rgba(255,255,255,.45);
     background: rgba(18,28,38,.68); color: #fff; font-size: 14px; cursor: pointer;
-    backdrop-filter: blur(4px); user-select: none; touch-action: manipulation;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    user-select: none; touch-action: manipulation;
   }
-  #fpToggle:hover { background: rgba(30,50,70,.88); }
-  #fpToggle.active { background: rgba(190,60,40,.88); }
-  /* 设置按钮（右上角，第一视角按钮下方） */
-  #settingsBtn {
+  #settingsBtn:hover { background: rgba(30,50,70,.88); }
+  /* 视角切换按钮（右上角，设置按钮下方） */
+  #fpToggle {
     position: fixed; right: 18px; top: 64px; z-index: 15;
     padding: 8px 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,.4);
     background: rgba(18,28,38,.68); color: #fff; font-size: 13px; cursor: pointer;
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
     user-select: none; touch-action: manipulation;
   }
-  #settingsBtn:hover { background: rgba(30,50,70,.88); }
+  #fpToggle:hover { background: rgba(30,50,70,.88); }
+  #fpToggle.active { background: rgba(190,60,40,.88); }
   /* 虚拟摇杆（左下角） */
   #joystick {
     position: fixed; left: 24px; bottom: 28px; z-index: 15; display: none;
@@ -173,8 +176,8 @@
     .overlay p { font-size: 10px; margin-top: 2px; }
     .hint { font-size: 10px; bottom: 8px; right: max(12px, env(safe-area-inset-right)); }
     body.walk .overlay { display: none; }
-    #fpToggle { top: 10px; right: max(12px, env(safe-area-inset-right)); padding: 6px 12px; font-size: 12px; }
-    #settingsBtn { top: 42px; right: max(12px, env(safe-area-inset-right)); padding: 6px 11px; font-size: 12px; }
+    #settingsBtn { top: 10px; right: max(12px, env(safe-area-inset-right)); padding: 6px 12px; font-size: 12px; }
+    #fpToggle { top: 42px; right: max(12px, env(safe-area-inset-right)); padding: 6px 11px; font-size: 12px; }
     #joystick { left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: 112px; height: 112px; }
     #joyKnob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
     #runBtn { right: calc(env(safe-area-inset-right) + 96px); bottom: max(18px, env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 20px; }
@@ -2509,12 +2512,36 @@ document.getElementById('setDone').addEventListener('click', closeSettings);
 document.getElementById('setReset').addEventListener('click', () => setLookSens(1));
 settingsModal.addEventListener('click', e => { if (e.target === settingsModal) closeSettings(); });
 
+/* ============ 视口自适应：画面始终铺满整个屏幕 ============ */
+
+let lastVW = 0, lastVH = 0;
+function fitViewport() {
+  // 优先用 visualViewport（手机地址栏伸缩/全屏切换时更准确）
+  const vv = window.visualViewport;
+  const w = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
+  const h = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
+  lastVW = w; lastVH = h;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); // 尺寸由 CSS 100% 控制，只更新绘制缓冲区分辨率
+  if (mapOpen) { sizeBigMap(); renderBigMap(); }
+}
+fitViewport();
+
 /* ============ 渲染循环 ============ */
 
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  // 每帧检测可视窗口变化（兜底手机浏览器 resized 事件丢失的情况）
+  {
+    const vv = window.visualViewport;
+    const w = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
+    const h = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
+    if (w !== lastVW || h !== lastVH) fitViewport();
+  }
   // 全景相机拉远时用更大的近裁剪面，进一步提升深度精度（消除远处地面/跑道分层频闪）
   const wantNear = fp.on ? 0.1 : 0.5;
   if (camera.near !== wantNear) { camera.near = wantNear; camera.updateProjectionMatrix(); }
@@ -2645,15 +2672,15 @@ function animate() {
 }
 animate();
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  if (mapOpen) { sizeBigMap(); renderBigMap(); }
-});
-// 手机横竖屏切换后延迟再重排一次，确保画布填满新视口
+window.addEventListener('resize', fitViewport);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', fitViewport);
+  window.visualViewport.addEventListener('scroll', fitViewport);
+}
+// 手机横竖屏切换后延迟再重排，确保画布填满新视口
 window.addEventListener('orientationchange', () => {
-  setTimeout(() => window.dispatchEvent(new Event('resize')), 180);
+  setTimeout(fitViewport, 120);
+  setTimeout(fitViewport, 420);
 });
 
 // 隐藏 loading
