@@ -49,6 +49,7 @@
   .dpad-btn.left { grid-column: 1; grid-row: 2; }
   .dpad-btn.down { grid-column: 2; grid-row: 2; }
   .dpad-btn.right { grid-column: 3; grid-row: 2; }
+  .dpad-btn.jump { grid-column: 3; grid-row: 1; font-size: 24px; background: rgba(30,70,50,.66); }
 </style>
 <script type="importmap">
 {
@@ -72,6 +73,7 @@
   <button class="dpad-btn left" data-k="l" title="左移">◀</button>
   <button class="dpad-btn down" data-k="b" title="后退">▼</button>
   <button class="dpad-btn right" data-k="r" title="右移">▶</button>
+  <button class="dpad-btn jump" data-jump="1" title="跳跃（空格）">⤒</button>
 </div>
 <div id="loading">加载中…</div>
 
@@ -1762,6 +1764,7 @@ const fp = {
   on: false, yaw: 0, pitch: 0,       // 平滑后的当前角度
   yawT: 0, pitchT: 0,                // 输入目标角度（鼠标/拖动写入）
   camDist: 2.7,
+  y: 0, vy: 0,                       // 跳跃高度与垂直速度
   pos: new THREE.Vector3(),
   keys: { f: false, b: false, l: false, r: false, run: false },
 };
@@ -1769,13 +1772,13 @@ const savedCam = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
 const fpToggle = document.getElementById('fpToggle');
 const hintEl = document.querySelector('.hint');
 const HINT_ORBIT = '左键拖动旋转 · 右键拖动平移 · 滚轮缩放';
-const HINT_WALK = '点击画面锁定鼠标转头（ESC 释放；触屏可直接拖动）· WASD / 方向键 / 按钮移动 · Shift 加速 · 点右上角返回全景';
+const HINT_WALK = '点击画面锁定鼠标转头（ESC 释放；触屏可直接拖动）· WASD / 方向键 / 按钮移动 · 空格 跳跃 · Shift 加速 · 点右上角返回全景';
 
 function enterWalk() {
   savedCam.pos.copy(camera.position);
   savedCam.target.copy(controls.target);
   fp.on = true;
-  fp.yaw = 0; fp.pitch = 0; fp.yawT = 0; fp.pitchT = 0; fp.camDist = 2.7;
+  fp.yaw = 0; fp.pitch = 0; fp.yawT = 0; fp.pitchT = 0; fp.camDist = 2.7; fp.y = 0; fp.vy = 0;
   fp.pos.set(18.5, 0, -6); // 校门内广场起步，面向校园（北）
   for (const k in fp.keys) fp.keys[k] = false;
   camera.fov = 68; camera.updateProjectionMatrix();
@@ -1805,13 +1808,21 @@ function exitWalk() {
 }
 fpToggle.addEventListener('click', () => { fp.on ? exitWalk() : enterWalk(); });
 
-// 键盘：WASD / 方向键移动，Shift 加速
+// 跳跃：空格 / 屏幕 ⤒ 按钮（仅在地面时可起跳）
+const GRAVITY = 24, JUMP_V = 7.4;
+function tryJump() {
+  if (!fp.on) return;
+  if (fp.y <= 0.001) fp.vy = JUMP_V;
+}
+
+// 键盘：WASD / 方向键移动，空格跳跃，Shift 加速
 const keyMap = {
   KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b',
   KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r',
 };
 window.addEventListener('keydown', e => {
   if (!fp.on) return;
+  if (e.code === 'Space') { e.preventDefault(); tryJump(); return; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { fp.keys.run = true; return; }
   const k = keyMap[e.code];
   if (k) { fp.keys[k] = true; e.preventDefault(); }
@@ -1824,7 +1835,7 @@ window.addEventListener('keyup', e => {
 window.addEventListener('blur', () => { for (const k in fp.keys) fp.keys[k] = false; });
 
 // 屏幕方向按钮（支持触屏 / 鼠标按住）
-document.querySelectorAll('.dpad-btn').forEach(btn => {
+document.querySelectorAll('.dpad-btn[data-k]').forEach(btn => {
   const k = btn.dataset.k;
   const on = e => { e.preventDefault(); fp.keys[k] = true; btn.classList.add('on'); };
   const off = () => { fp.keys[k] = false; btn.classList.remove('on'); };
@@ -1834,6 +1845,17 @@ document.querySelectorAll('.dpad-btn').forEach(btn => {
   btn.addEventListener('pointerleave', off);
   btn.addEventListener('contextmenu', e => e.preventDefault());
 });
+
+// 屏幕跳跃按钮
+const jumpBtn = document.querySelector('.dpad-btn.jump');
+if (jumpBtn) {
+  jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); tryJump(); jumpBtn.classList.add('on'); });
+  const jOff = () => jumpBtn.classList.remove('on');
+  jumpBtn.addEventListener('pointerup', jOff);
+  jumpBtn.addEventListener('pointercancel', jOff);
+  jumpBtn.addEventListener('pointerleave', jOff);
+  jumpBtn.addEventListener('contextmenu', e => e.preventDefault());
+}
 
 // 第一视角转头：鼠标点击画面锁定指针（移动鼠标控制视角，ESC 释放）+ 触屏/未锁定时拖动回退
 let lookDrag = null;
@@ -1897,27 +1919,34 @@ function animate() {
     const lk = 1 - Math.exp(-dt * 15);
     fp.yaw += (fp.yawT - fp.yaw) * lk;
     fp.pitch += (fp.pitchT - fp.pitch) * lk;
+    // 跳跃物理：垂直速度 + 重力，落地归零
+    if (fp.y > 0 || fp.vy > 0) {
+      fp.vy -= GRAVITY * dt;
+      fp.y += fp.vy * dt;
+      if (fp.y <= 0) { fp.y = 0; fp.vy = 0; }
+    }
     // 人物为基准：人物站在 fp.pos 原地转身/移动，相机在人物身后跟随（被墙挡住时自动拉近并平滑过渡）
     const fwdX = -Math.sin(fp.yaw), fwdZ = -Math.cos(fp.yaw);
     let distT = 2.7;
     while (distT > 0.9 && walkBlocked(fp.pos.x - fwdX * distT, fp.pos.z - fwdZ * distT)) distT -= 0.3;
     fp.camDist += (distT - fp.camDist) * (1 - Math.exp(-dt * 8));
-    camera.position.set(fp.pos.x - fwdX * fp.camDist, 1.7, fp.pos.z - fwdZ * fp.camDist);
+    camera.position.set(fp.pos.x - fwdX * fp.camDist, 1.7 + fp.y, fp.pos.z - fwdZ * fp.camDist);
     camera.rotation.set(fp.pitch, fp.yaw, 0, 'YXZ');
-    // 人物模型：转动视角时原地旋转，行走时摆臂迈步、身体起伏、马尾轻摆
+    // 人物模型：转动视角时原地旋转，行走时摆臂迈步，跳跃时双腿屈起、双臂上摆
     selfBody.visible = true;
     const moving = !!(f || r);
-    if (moving) selfLegSwing += dt * speed * 2.3;
-    const bob = moving ? Math.abs(Math.sin(selfLegSwing)) * 0.04 : 0;
-    selfBody.position.set(fp.pos.x, bob, fp.pos.z);
+    const airborne = fp.y > 0.02;
+    if (moving && !airborne) selfLegSwing += dt * speed * 2.3;
+    const bob = (moving && !airborne) ? Math.abs(Math.sin(selfLegSwing)) * 0.04 : 0;
+    selfBody.position.set(fp.pos.x, bob + fp.y, fp.pos.z);
     selfBody.rotation.y = fp.yaw;
     const sw = moving ? Math.sin(selfLegSwing) * 0.5 : 0;
-    const k = Math.min(1, dt * 14);
-    selfLegL.rotation.x += (sw - selfLegL.rotation.x) * k;
-    selfLegR.rotation.x = -selfLegL.rotation.x;
-    selfArmL.rotation.x += (-sw * 0.7 - selfArmL.rotation.x) * k;
-    selfArmR.rotation.x += (sw * 0.7 - selfArmR.rotation.x) * k;
-    selfPony.rotation.x += ((moving ? Math.sin(selfLegSwing * 2) * 0.10 + 0.06 : 0) - selfPony.rotation.x) * k;
+    const k = Math.min(1, dt * (airborne ? 11 : 14));
+    selfLegL.rotation.x += ((airborne ? 0.46 : sw) - selfLegL.rotation.x) * k;
+    selfLegR.rotation.x += ((airborne ? -0.34 : -sw) - selfLegR.rotation.x) * k;
+    selfArmL.rotation.x += ((airborne ? 0.95 : -sw * 0.7) - selfArmL.rotation.x) * k;
+    selfArmR.rotation.x += ((airborne ? 0.85 : sw * 0.7) - selfArmR.rotation.x) * k;
+    selfPony.rotation.x += ((airborne ? -0.28 : (moving ? Math.sin(selfLegSwing * 2) * 0.10 + 0.06 : 0)) - selfPony.rotation.x) * k;
   } else {
     controls.update();
   }
