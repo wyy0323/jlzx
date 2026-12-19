@@ -33,22 +33,32 @@
   }
   #fpToggle:hover { background: rgba(30,50,70,.88); }
   #fpToggle.active { background: rgba(190,60,40,.88); }
-  #dpad {
-    position: fixed; left: 22px; bottom: 24px; z-index: 15; display: none;
-    grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(2, 58px); gap: 8px;
+  /* 虚拟摇杆（左下角） */
+  #joystick {
+    position: fixed; left: 24px; bottom: 28px; z-index: 15; display: none;
+    width: 132px; height: 132px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.34); background: rgba(18,28,38,.26);
+    backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px);
+    touch-action: none; user-select: none; cursor: grab;
   }
-  body.walk #dpad { display: grid; }
-  .dpad-btn {
-    width: 58px; height: 58px; border-radius: 14px; border: 1px solid rgba(255,255,255,.4);
-    background: rgba(18,28,38,.62); color: #fff; font-size: 22px; line-height: 1;
-    cursor: pointer; user-select: none; touch-action: none;
-    display: flex; align-items: center; justify-content: center;
+  body.walk #joystick { display: block; }
+  #joyKnob {
+    position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+    border-radius: 50%; background: rgba(255,255,255,.42); border: 1px solid rgba(255,255,255,.62);
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); pointer-events: none;
   }
-  .dpad-btn:active, .dpad-btn.on { background: rgba(220,120,60,.9); }
-  .dpad-btn.up { grid-column: 2; grid-row: 1; }
-  .dpad-btn.left { grid-column: 1; grid-row: 2; }
-  .dpad-btn.down { grid-column: 2; grid-row: 2; }
-  .dpad-btn.right { grid-column: 3; grid-row: 2; }
+  #joystick.active #joyKnob { background: rgba(255,180,90,.78); }
+  /* 奔跑按钮（右下角，点击切换） */
+  #runBtn {
+    position: fixed; right: 128px; bottom: 47px; z-index: 15; display: none;
+    width: 66px; height: 66px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28);
+    background: rgba(30,70,50,.18); color: rgba(255,255,255,.85); font-size: 24px; line-height: 1;
+    cursor: pointer; user-select: none; touch-action: manipulation;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px);
+  }
+  body.walk #runBtn { display: flex; }
+  #runBtn.active { background: rgba(220,120,60,.78); border-color: rgba(255,205,130,.85); color: #fff; }
   #jumpBtn {
     position: fixed; right: 30px; bottom: 36px; z-index: 15; display: none;
     width: 88px; height: 88px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28);
@@ -67,8 +77,9 @@
     .hint { font-size: 10px; bottom: 8px; right: max(12px, env(safe-area-inset-right)); }
     body.walk .overlay { display: none; }
     #fpToggle { top: 10px; right: max(12px, env(safe-area-inset-right)); padding: 6px 12px; font-size: 12px; }
-    #dpad { left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px); gap: 6px; }
-    .dpad-btn { width: 46px; height: 46px; font-size: 18px; border-radius: 11px; }
+    #joystick { left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: 112px; height: 112px; }
+    #joyKnob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+    #runBtn { right: calc(env(safe-area-inset-right) + 96px); bottom: max(18px, env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 20px; }
     #jumpBtn { right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 66px; height: 66px; font-size: 28px; }
   }
   /* 手机竖屏：提示旋转到横屏 */
@@ -100,12 +111,10 @@
 </div>
 <div class="hint">左键拖动旋转 · 右键拖动平移 · 滚轮缩放</div>
 <button id="fpToggle" title="进入校园第一视角漫游">🚶 第一视角</button>
-<div id="dpad">
-  <button class="dpad-btn up" data-k="f" title="前进">▲</button>
-  <button class="dpad-btn left" data-k="l" title="左移">◀</button>
-  <button class="dpad-btn down" data-k="b" title="后退">▼</button>
-  <button class="dpad-btn right" data-k="r" title="右移">▶</button>
+<div id="joystick" title="拖动摇杆移动">
+  <div id="joyKnob"></div>
 </div>
+<button id="runBtn" title="奔跑（点击切换）">🏃</button>
 <button id="jumpBtn" title="跳跃（空格）">⤒</button>
 <div id="rotateHint">
   <div class="ico">📱</div>
@@ -1802,6 +1811,8 @@ const fp = {
   yawT: 0, pitchT: 0,                // 输入目标角度（鼠标/拖动写入）
   camDist: 2.7,
   y: 0, vy: 0,                       // 跳跃高度与垂直速度
+  joy: { x: 0, y: 0 },               // 摇杆输出（-1..1，y 负 = 向前）
+  run: false,                        // 奔跑开关（奔跑按钮点击切换）
   pos: new THREE.Vector3(),
   keys: { f: false, b: false, l: false, r: false, run: false },
 };
@@ -1809,7 +1820,7 @@ const savedCam = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
 const fpToggle = document.getElementById('fpToggle');
 const hintEl = document.querySelector('.hint');
 const HINT_ORBIT = '左键拖动旋转 · 右键拖动平移 · 滚轮缩放';
-const HINT_WALK = '点击画面锁定鼠标转头（ESC 释放；触屏可直接拖动）· WASD / 方向键 / 按钮移动 · 空格 跳跃 · Shift 加速 · 点右上角返回全景';
+const HINT_WALK = '点击画面锁定鼠标转头（ESC 释放；触屏可直接拖动）· 左下摇杆 / WASD 移动 · 右下 🏃 点击切换奔跑 · ⤒/空格 跳跃';
 
 // 手机横屏辅助：尽量全屏并锁定横屏（安卓 Chrome 有效；iOS 仅提示旋转）
 const rotateHint = document.getElementById('rotateHint');
@@ -1842,6 +1853,9 @@ function enterWalk() {
   savedCam.target.copy(controls.target);
   fp.on = true;
   fp.yaw = 0; fp.pitch = 0; fp.yawT = 0; fp.pitchT = 0; fp.camDist = 2.7; fp.y = 0; fp.vy = 0;
+  fp.joy.x = 0; fp.joy.y = 0; fp.run = false;
+  if (runBtn) runBtn.classList.remove('active');
+  resetJoy();
   fp.pos.set(18.5, 0, -6); // 校门内广场起步，面向校园（北）
   for (const k in fp.keys) fp.keys[k] = false;
   camera.fov = 68; camera.updateProjectionMatrix();
@@ -1857,6 +1871,9 @@ function enterWalk() {
 }
 function exitWalk() {
   fp.on = false;
+  resetJoy();
+  fp.run = false;
+  if (runBtn) runBtn.classList.remove('active');
   if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
   if (isTouchDevice) exitLandscape();
   for (const k in fp.keys) fp.keys[k] = false;
@@ -1899,17 +1916,55 @@ window.addEventListener('keyup', e => {
 });
 window.addEventListener('blur', () => { for (const k in fp.keys) fp.keys[k] = false; });
 
-// 屏幕方向按钮（支持触屏 / 鼠标按住）
-document.querySelectorAll('.dpad-btn[data-k]').forEach(btn => {
-  const k = btn.dataset.k;
-  const on = e => { e.preventDefault(); fp.keys[k] = true; btn.classList.add('on'); };
-  const off = () => { fp.keys[k] = false; btn.classList.remove('on'); };
-  btn.addEventListener('pointerdown', on);
-  btn.addEventListener('pointerup', off);
-  btn.addEventListener('pointercancel', off);
-  btn.addEventListener('pointerleave', off);
-  btn.addEventListener('contextmenu', e => e.preventDefault());
+// 虚拟摇杆（左下角）：按住拖动控制移动，推得越远走得越快，松手自动回中
+const joystick = document.getElementById('joystick');
+const joyKnob = document.getElementById('joyKnob');
+let joyId = null;
+function setJoyFromEvent(e) {
+  const r = joystick.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = e.clientX - cx, dy = e.clientY - cy;
+  const maxR = r.width / 2 - 22;
+  const len = Math.hypot(dx, dy);
+  if (len > maxR) { dx = dx / len * maxR; dy = dy / len * maxR; }
+  if (Math.hypot(dx, dy) < 8) { dx = 0; dy = 0; } // 死区
+  joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  fp.joy.x = dx / maxR;
+  fp.joy.y = dy / maxR;
+}
+function resetJoy() {
+  joyId = null;
+  if (joystick) joystick.classList.remove('active');
+  if (joyKnob) joyKnob.style.transform = 'translate(0px,0px)';
+  fp.joy.x = 0; fp.joy.y = 0;
+}
+joystick.addEventListener('pointerdown', e => {
+  if (!fp.on) return;
+  e.preventDefault();
+  joyId = e.pointerId;
+  joystick.classList.add('active');
+  try { joystick.setPointerCapture(e.pointerId); } catch (err) {}
+  setJoyFromEvent(e);
 });
+joystick.addEventListener('pointermove', e => {
+  if (joyId !== e.pointerId) return;
+  e.preventDefault();
+  setJoyFromEvent(e);
+});
+const endJoy = e => { if (joyId === e.pointerId) resetJoy(); };
+joystick.addEventListener('pointerup', endJoy);
+joystick.addEventListener('pointercancel', endJoy);
+joystick.addEventListener('contextmenu', e => e.preventDefault());
+
+// 奔跑按钮（右下角）：点击切换 走 / 跑
+const runBtn = document.getElementById('runBtn');
+if (runBtn) {
+  runBtn.addEventListener('click', e => {
+    e.preventDefault();
+    fp.run = !fp.run;
+    runBtn.classList.toggle('active', fp.run);
+  });
+}
 
 // 屏幕跳跃按钮（右下角）
 const jumpBtn = document.getElementById('jumpBtn');
@@ -1966,12 +2021,14 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (fp.on) {
-    const speed = fp.keys.run ? 9.5 : 4.5;
-    let f = (fp.keys.f ? 1 : 0) - (fp.keys.b ? 1 : 0);
-    let r = (fp.keys.r ? 1 : 0) - (fp.keys.l ? 1 : 0);
-    if (f || r) {
-      const inv = 1 / Math.hypot(f, r);
-      f *= inv; r *= inv;
+    const speed = (fp.keys.run || fp.run) ? 9.5 : 4.5;
+    // 键盘（±1）与摇杆（连续量）合成移动向量
+    let f = (fp.keys.f ? 1 : 0) - (fp.keys.b ? 1 : 0) - fp.joy.y;
+    let r = (fp.keys.r ? 1 : 0) - (fp.keys.l ? 1 : 0) + fp.joy.x;
+    const mag = Math.hypot(f, r);
+    if (mag > 0.02) {
+      const kScale = Math.min(1, mag) / mag; // 斜向不加速，摇杆半推半速
+      f *= kScale; r *= kScale;
       const sy = Math.sin(fp.yaw), cy = Math.cos(fp.yaw);
       const dx = (-sy * f + cy * r) * speed * dt;
       const dz = (-cy * f - sy * r) * speed * dt;
