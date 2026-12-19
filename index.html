@@ -699,23 +699,19 @@ function makeSlidingGate(W = 2.0) {
   }
   return g;
 }
-const slideLeft = makeSlidingGate(4.05);
-slideLeft.position.set(-2.025, 0.0, 0.0);
-gate.add(slideLeft);
-const slideRight = makeSlidingGate(4.05);
-slideRight.scale.x = -1;
-slideRight.position.set(2.025, 0.0, 0.0);
-gate.add(slideRight);
+// 单扇剪叉伸缩门：左端固定在门洞左侧，关门时从左向右伸展铺满门洞，开门时向左折叠收拢
+const GATE_W = 8.0;
+const gateLeaf = new THREE.Group();
+const gateBody = makeSlidingGate(GATE_W);
+gateBody.position.x = GATE_W / 2; // 让门扇从左端 x=0 向右延伸
+gateLeaf.add(gateBody);
+gateLeaf.position.set(-GATE_W / 2, 0, 0); // 左端对齐门洞左侧（本地 x = -4）
+gate.add(gateLeaf);
 // 伸缩门开合状态（0 = 关闭，1 = 打开；由靠近校门时出现的交互按钮控制）
 let gateOpen = false, gateAmt = 0;
-const GATE_SLIDE = 1.0; // 单侧门扇最大外移距离（米）
+const GATE_FOLD = 0.88; // 打开时向左收拢的比例（收拢后约 0.96m 宽）
 function applyGate() {
-  // 门扇外移 + 剪叉折叠（水平压缩），打开后中间留出约 5m 宽通道
-  const sx = 1 - gateAmt * 0.78;
-  slideLeft.position.x = -(2.025 + gateAmt * GATE_SLIDE);
-  slideLeft.scale.x = sx;
-  slideRight.position.x = 2.025 + gateAmt * GATE_SLIDE;
-  slideRight.scale.x = -sx;
+  gateLeaf.scale.x = 1 - gateAmt * GATE_FOLD;
 }
 
 /* ============ 右侧灰石柱铁艺围栏 + 石球路障 ============ */
@@ -1639,12 +1635,7 @@ scene.add(addFlatRoofBlock(-47, -33, 71, 16.5, 15, '#ded5c2', 0xb9b6ad));
   u.position.set(x, 16.3, z); u.castShadow = true; scene.add(u);
 });
 
-// ---- 南侧西长楼（棕瓦坡顶排楼，校门西侧；图注 (150,735)px）----
-scene.add(buildOldBlock(-70, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
-scene.add(buildOldBlock(-46, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
-scene.add(buildOldBlock(-22, 8, 21, 14, 12, 0x8a6a55, '#ddd5c5'));
-
-// ---- 南侧东长楼（红瓦大屋顶；图注 (495,728)px）----
+// ---- 南侧东长楼（红瓦大屋顶；图注 (495,728)px；已按需求上移 12m）----
 function buildHall(cx, cz) {
   const g = new THREE.Group();
   const W = 30, D = 18, H = 10;
@@ -1659,7 +1650,7 @@ function buildHall(cx, cz) {
   g.position.set(cx, 0, cz);
   return g;
 }
-scene.add(buildHall(84.7, -0.5));
+scene.add(buildHall(84.7, -12.5));
 
 /* ---------- 道路与铺装 ---------- */
 
@@ -1673,7 +1664,7 @@ function addPlane(w, d, x, z, mat, y = 0.06) {
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
   return m;
 }
-addPlane(162, 10, -7, -15.5, roadMat);        // 校门北侧东西向道路
+addPlane(154, 10, -11, -15.5, roadMat);       // 校门北侧东西向道路（东端收至 x=66，避开南侧东长楼）
 addPlane(37, 15.5, 50.5, -2.75, asphaltMat);  // 南停车场（校门东侧）
 addPlane(4.5, 204, -6.0, -122.5, roadMat);    // 跑道西侧南北向道路
 addPlane(36, 38, -30, -149.5, paveMat);       // 明德楼与逸夫楼之间的广场
@@ -2022,8 +2013,7 @@ const colliders = [
   [-80.5, -43.5, -64.5, -45.5], // 西南蓝顶楼 A
   [-41, -12, -64.5, -45.5],     // 西南蓝顶楼 B
   [-82.5, -11.5, -41.25, -24.75], // 西南灰顶长楼
-  [-80.5, -59.5, 1, 15], [-56.5, -35.5, 1, 15], [-32.5, -11.5, 1, 15], // 南侧西长楼 ×3
-  [69.7, 99.7, -9.5, 8.5],      // 南侧东长楼
+  [69.7, 99.7, -21.5, -3.5],    // 南侧东长楼（上移 12m）
   [7.9, 13.1, 0, 6],            // 校门左侧校名楼
   [13.47, 14.43, 3.67, 4.63], [13.47, 14.43, 1.37, 2.33],   // 门楼左前/左后柱
   [22.57, 23.53, 3.67, 4.63], [22.57, 23.53, 1.37, 2.33],   // 门楼右前/右后柱
@@ -2035,12 +2025,10 @@ function walkBlocked(x, z) {
   // 校园外围围栏：西/北/东三面不可穿越，南面仅校门通道（与围栏缺口对齐）可通行
   if (x < FENCE.x0 + 0.6 || x > FENCE.x1 - 0.6 || z < FENCE.z0 + 0.6) return true;
   if (z > FENCE.z1 - 0.6 && !(x > FENCE.gap0 + 0.5 && x < FENCE.gap1 - 0.5)) return true;
-  // 伸缩门门扇（随开合滑动）：关闭时封住门洞，打开后中间留出通道
+  // 单扇伸缩门（左端固定、从左向右伸展）：关闭时封住整个门洞，打开后收拢在左侧
   if (z > 2.25 && z < 3.75) {
-    const off = 2.025 + gateAmt * GATE_SLIDE;
-    const hw = 2.025 * (1 - gateAmt * 0.78);
-    if (x > 18.5 - off - hw && x < 18.5 - off + hw + 0.25) return true;
-    if (x > 18.5 + off - hw - 0.25 && x < 18.5 + off + hw) return true;
+    const leafW = GATE_W * (1 - gateAmt * GATE_FOLD);
+    if (x > 13.9 && x < 18.5 - GATE_W / 2 + leafW + 0.25) return true;
   }
   for (const c of colliders) {
     if (x > c[0] - 0.5 && x < c[1] + 0.5 && z > c[2] - 0.5 && z < c[3] + 0.5) return true;
@@ -2099,7 +2087,7 @@ function enterWalk() {
   fp.joy.x = 0; fp.joy.y = 0; fp.run = false; fp.face = 0;
   if (runBtn) runBtn.classList.remove('active');
   resetJoy();
-  fp.pos.set(18.5, 0, -6); // 校门内广场起步，面向校园（北）
+  fp.pos.set(18.5, 0, 21); // 大门外（校门外街道一侧）起步，面向校门（北）
   for (const k in fp.keys) fp.keys[k] = false;
   camera.fov = 68; camera.updateProjectionMatrix();
   camera.rotation.order = 'YXZ';
@@ -2290,16 +2278,13 @@ const MAP_BUILDINGS = [
   [-80.5, -64.5, -43.5, -45.5, '#6c8fa9'], // 西南蓝顶楼 A
   [-41, -64.5, -12, -45.5, '#6c8fa9'],     // 西南蓝顶楼 B
   [-82.5, -41.25, -11.5, -24.75, '#a9a6a0'], // 西南灰顶长楼
-  [-80.5, 1, -59.5, 15, '#8a6a5c'],        // 南侧西长楼
-  [-56.5, 1, -35.5, 15, '#8a6a5c'],
-  [-32.5, 1, -11.5, 15, '#8a6a5c'],
-  [69.7, -9.5, 99.7, 8.5, '#8f3d33'],      // 南侧东长楼
+  [69.7, -21.5, 99.7, -3.5, '#8f3d33'],    // 南侧东长楼（上移 12m）
   [8.4, 0.5, 12.6, 5.5, '#c9b992'],        // 校门左侧建筑
 ];
 const MAP_LABELS = [
   ['明德楼', -40, -178], ['逸夫楼', -41, -105], ['临街大楼', 90, -149], ['女生寝室', 26, -220],
   ['操场', 34, -115], ['校门', 18.5, -8.5], ['篮球场', -36.5, -231.5], ['小卖部', 7, -265],
-  ['中栋', 25.5, -264], ['东栋', 40.5, -265], ['西长楼', -46, 8], ['东长楼', 84.7, -0.5],
+  ['中栋', 25.5, -264], ['东栋', 40.5, -265], ['东长楼', 84.7, -12.5],
 ];
 
 function mapFillRect(ctx, x0, z0, x1, z1, fill, stroke) {
@@ -2326,7 +2311,7 @@ function drawSchoolMap(ctx, big) {
   ctx.beginPath(); ctx.moveTo(0, mapMz(27)); ctx.lineTo(MAP.w, mapMz(27)); ctx.stroke(); ctx.setLineDash([]);
   mapFillRect(ctx, -100, 6, 110, 12, '#9a9488');
   // 校内道路 / 铺装
-  mapFillRect(ctx, -88, -20.5, 74, -10.5, '#3c4045');
+  mapFillRect(ctx, -88, -20.5, 66, -10.5, '#3c4045');
   mapFillRect(ctx, -8.25, -224.5, -3.75, -20.5, '#3c4045');
   mapFillRect(ctx, 32, -10.5, 69, 5, '#484c50');
   mapFillRect(ctx, -5, -255.5, 57, -228.5, '#484c50');
