@@ -287,136 +287,145 @@ function slopeGeometry(W, yr, ye, d) {
   return g;
 }
 
-/* ============ 大门主体 ============ */
+/* ============ 大门主体（按实景照：红瓦庑殿顶门楼 + 米黄方柱 + 柱上竖排校名 + 檐下 LED 屏 + 黑色伸缩门） ============ */
 
 const gate = new THREE.Group();
 gate.position.set(18.5, 0, 3); // 校门门楼：按标名坐标图定位于 (318, 730) px
 scene.add(gate);
 
-const COL_Y = 2.0;       // 立柱中心高（立柱高 4m）
-const LED_Y = 3.95;      // LED 屏中心高
-const EAVE_Y = 4.15;     // 檐口高度
-const RIDGE_Y = 4.95;    // 屋脊高度
-const DEPTH = 2.0;       // 屋顶半进深
-const ROOF_W = 19.0;     // 屋顶总宽（覆盖左侧建筑 + 车道 + 右侧墙体）
+const EAVE_Y = 4.35;   // 檐口高度
+const RIDGE_Y = 5.65;  // 屋脊高度
+const HALF_W = 5.25;   // 屋顶半宽
+const HALF_D = 2.35;   // 屋顶半进深
+const HALF_R = 3.05;   // 屋脊半长（庑殿顶两端收坡）
+const COL_X = 4.55;    // 立柱中心 x（世界 x = 13.95 / 23.05）
+const COL_Z = 1.15;    // 前后立柱中心 z
 
-// --- 米色立柱（4 根）+ 横向装饰线 ---
-const colMat = new THREE.MeshStandardMaterial({ color: 0xcbb893, roughness: 0.85, metalness: 0.0 });
-const colTrimMat = new THREE.MeshStandardMaterial({ color: 0x9a8565, roughness: 0.8 });
-const colGeo = new RoundedBoxGeometry(0.55, 4.0, 0.55, 4, 0.05);
-[-5.5, -2.0, 2.0, 5.5].forEach(x => {
-  const m = new THREE.Mesh(colGeo, colMat);
-  m.position.set(x, COL_Y, 0);
-  m.castShadow = true; m.receiveShadow = true;
-  gate.add(m);
-  // 柱础
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.7),
-    new THREE.MeshStandardMaterial({ color: 0x7c7264, roughness: 0.9 }));
-  base.position.set(x, 0.1, 0);
-  base.receiveShadow = true; base.castShadow = true;
-  gate.add(base);
-  // 横向装饰线（两道）
-  [1.4, 2.9].forEach(ty => {
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.62), colTrimMat);
-    trim.position.set(x, ty, 0); gate.add(trim);
+// 四坡屋顶几何（庑殿顶）：檐口矩形 halfW×halfD → 屋脊半长 halfR
+function makeHipRoof(halfW, halfD, halfR, eaveY, ridgeY, mat) {
+  const g = new THREE.Group();
+  const add = (pts, uvs, idx) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts.flat()), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs.flat()), 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+  };
+  // 前坡(+z)
+  add([[-halfW, eaveY, halfD], [halfW, eaveY, halfD], [halfR, ridgeY, 0], [-halfR, ridgeY, 0]],
+      [[0, 0], [1, 0], [0.88, 1], [0.12, 1]], [0, 1, 2, 0, 2, 3]);
+  // 后坡(-z)
+  add([[halfW, eaveY, -halfD], [-halfW, eaveY, -halfD], [-halfR, ridgeY, 0], [halfR, ridgeY, 0]],
+      [[0, 0], [1, 0], [0.88, 1], [0.12, 1]], [0, 1, 2, 0, 2, 3]);
+  // 左坡(-x)
+  add([[-halfW, eaveY, -halfD], [-halfW, eaveY, halfD], [-halfR, ridgeY, 0]],
+      [[0, 0], [0.45, 0], [0.22, 1]], [0, 1, 2]);
+  // 右坡(+x)
+  add([[halfW, eaveY, halfD], [halfW, eaveY, -halfD], [halfR, ridgeY, 0]],
+      [[0, 0], [0.45, 0], [0.22, 1]], [0, 1, 2]);
+  return g;
+}
+
+// --- 红瓦屋顶 ---
+const gateRoofTex = makeRoofTileTexture();
+gateRoofTex.repeat.set(14, 4);
+const gateRoofMat = new THREE.MeshStandardMaterial({ map: gateRoofTex, roughness: 0.7, metalness: 0.0, side: THREE.DoubleSide });
+gate.add(makeHipRoof(HALF_W, HALF_D, HALF_R, EAVE_Y, RIDGE_Y, gateRoofMat));
+// 屋脊
+const ridge = new THREE.Mesh(new THREE.BoxGeometry(HALF_R * 2 + 0.3, 0.16, 0.34),
+  new THREE.MeshStandardMaterial({ color: 0x8a2424, roughness: 0.7 }));
+ridge.position.set(0, RIDGE_Y + 0.05, 0); ridge.castShadow = true; gate.add(ridge);
+// 檐口封檐板（米白）
+const creamMat = new THREE.MeshStandardMaterial({ color: 0xefe7d2, roughness: 0.85 });
+const fasciaFB = new THREE.Mesh(new THREE.BoxGeometry(HALF_W * 2 + 0.16, 0.24, 0.1), creamMat);
+fasciaFB.position.set(0, EAVE_Y + 0.02, HALF_D); fasciaFB.castShadow = true; gate.add(fasciaFB);
+const fasciaBk = fasciaFB.clone(); fasciaBk.position.z = -HALF_D; gate.add(fasciaBk);
+const fasciaLR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, HALF_D * 2 + 0.16), creamMat);
+fasciaLR.position.set(HALF_W, EAVE_Y + 0.02, 0); fasciaLR.castShadow = true; gate.add(fasciaLR);
+const fasciaL = fasciaLR.clone(); fasciaL.position.x = -HALF_W; gate.add(fasciaL);
+
+// --- 米黄石方柱（前后各两根，共 4 根）---
+const colMat = new THREE.MeshStandardMaterial({ color: 0xd6c5a0, roughness: 0.85 });
+const colBaseMat = new THREE.MeshStandardMaterial({ color: 0x9a8e78, roughness: 0.9 });
+const colLineMat = new THREE.MeshStandardMaterial({ color: 0xb9a680, roughness: 0.85 });
+[[-COL_X, COL_Z], [COL_X, COL_Z], [-COL_X, -COL_Z], [COL_X, -COL_Z]].forEach(([x, z]) => {
+  const col = new THREE.Mesh(new THREE.BoxGeometry(0.95, EAVE_Y, 0.95), colMat);
+  col.position.set(x, EAVE_Y / 2, z); col.castShadow = true; col.receiveShadow = true; gate.add(col);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.38, 1.08), colBaseMat);
+  base.position.set(x, 0.19, z); base.castShadow = true; base.receiveShadow = true; gate.add(base);
+  [1.5, 2.6, 3.6].forEach(y => {
+    const ln = new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.03, 0.97), colLineMat);
+    ln.position.set(x, y, z); gate.add(ln);
   });
 });
+// 柱顶横梁（前后）+ 纵向连梁
+const beamFB = new THREE.Mesh(new THREE.BoxGeometry(HALF_W * 2 - 0.5, 0.3, 0.5), creamMat);
+beamFB.position.set(0, 4.16, COL_Z); beamFB.castShadow = true; gate.add(beamFB);
+const beamBk = beamFB.clone(); beamBk.position.z = -COL_Z; gate.add(beamBk);
+[-COL_X, COL_X].forEach(x => {
+  const lb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, COL_Z * 2), creamMat);
+  lb.position.set(x, 4.16, 0); lb.castShadow = true; gate.add(lb);
+});
+// 檐下椽头（前后檐各一排小白块）
+for (let i = -8; i <= 8; i++) {
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.85), creamMat);
+  r1.position.set(i * 0.6, 4.24, HALF_D - 0.55); gate.add(r1);
+  const r2 = r1.clone(); r2.position.z = -(HALF_D - 0.55); gate.add(r2);
+}
+// 吊顶（檐下米白天花）
+const soffit = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, HALF_D * 2),
+  new THREE.MeshStandardMaterial({ color: 0xf3edd9, roughness: 0.9, side: THREE.DoubleSide }));
+soffit.rotation.x = Math.PI / 2;
+soffit.position.set(0, EAVE_Y - 0.03, 0); soffit.receiveShadow = true; gate.add(soffit);
 
-// --- LED 电子屏（红字黑底，位于檐下）---
-function makeLedTexture(text) {
+// --- LED 电子屏（红字黑底，悬于前檐下柱间）---
+function makeLedTexture(text, fontSize = 68) {
   const c = document.createElement('canvas');
   c.width = 2048; c.height = 144;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, c.width, c.height);
-  // 点阵底纹
   ctx.fillStyle = 'rgba(70,0,0,0.4)';
   for (let y = 0; y < c.height; y += 4)
     for (let x = 0; x < c.width; x += 4)
       ctx.fillRect(x, y, 1.5, 1.5);
-  // 红色发光文字
   ctx.fillStyle = '#ff2b2b';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = 'bold 86px "Microsoft YaHei","SimHei",sans-serif';
+  ctx.font = 'bold ' + fontSize + 'px "Microsoft YaHei","SimHei",sans-serif';
   ctx.shadowColor = '#ff3030'; ctx.shadowBlur = 14;
   ctx.fillText(text, c.width / 2, c.height / 2 + 2);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
-const ledTex = makeLedTexture('创文工作人人参与，美好环境家家受益。');
+const ledTex = makeLedTexture('2024年普通高校招生全国统一考试湖北省荆州市江陵中学', 68);
 const ledMat = new THREE.MeshStandardMaterial({
   map: ledTex, emissive: new THREE.Color(0xff2222), emissiveMap: ledTex,
   emissiveIntensity: 1.15, roughness: 0.4,
 });
-// 黑色屏体外壳
-const ledHousing = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.78, 0.3),
+const ledHousing = new THREE.Mesh(new THREE.BoxGeometry(8.7, 0.72, 0.3),
   new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.6 }));
-ledHousing.position.set(0, LED_Y, 0);
+ledHousing.position.set(0, 3.95, 1.55);
 ledHousing.castShadow = true; ledHousing.receiveShadow = true;
 gate.add(ledHousing);
-// 发光屏面
-const ledFace = new THREE.Mesh(new THREE.PlaneGeometry(10.0, 0.62), ledMat);
-ledFace.position.set(0, LED_Y, 0.16);
+const ledFace = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 0.56), ledMat);
+ledFace.position.set(0, 3.95, 1.71);
 gate.add(ledFace);
 
-// --- 屋顶 ---
-const roof = new THREE.Group();
-gate.add(roof);
+// --- 左侧前柱：白底竖排校名标牌“荆州市江陵中学” ---
+const vSignTex = makeVerticalTextTexture({
+  text: '荆州市江陵中学', bg: '#f5f3ec', fg: '#1c1c1c', w: 220, h: 900, fontSize: 80,
+});
+const signFrame = new THREE.Mesh(new THREE.BoxGeometry(0.56, 2.9, 0.05),
+  new THREE.MeshStandardMaterial({ color: 0xb9a680, roughness: 0.85 }));
+signFrame.position.set(-COL_X, 2.55, COL_Z + 0.5); gate.add(signFrame);
+const vSign = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 2.78),
+  new THREE.MeshStandardMaterial({ map: vSignTex, roughness: 0.85 }));
+vSign.position.set(-COL_X, 2.55, COL_Z + 0.53); gate.add(vSign);
 
-const roofTex = makeRoofTileTexture();
-roofTex.repeat.set(16, 3);
-const roofMat = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.75, metalness: 0.0, side: THREE.DoubleSide });
-
-const frontSlope = new THREE.Mesh(slopeGeometry(ROOF_W, RIDGE_Y, EAVE_Y, DEPTH), roofMat);
-frontSlope.receiveShadow = true; frontSlope.castShadow = true;
-roof.add(frontSlope);
-
-const backSlope = new THREE.Mesh(slopeGeometry(ROOF_W, RIDGE_Y, EAVE_Y, -DEPTH), roofMat);
-backSlope.receiveShadow = true; backSlope.castShadow = true;
-roof.add(backSlope);
-
-// 檐口板（米白色）
-const fasciaMat = new THREE.MeshStandardMaterial({ color: 0xe9e2cf, roughness: 0.8 });
-const fasciaGeo = new THREE.BoxGeometry(ROOF_W + 0.2, 0.22, 0.1);
-const fF = new THREE.Mesh(fasciaGeo, fasciaMat); fF.position.set(0, EAVE_Y + 0.02, DEPTH); fF.castShadow = true; roof.add(fF);
-const fB = new THREE.Mesh(fasciaGeo, fasciaMat); fB.position.set(0, EAVE_Y + 0.02, -DEPTH); fB.castShadow = true; roof.add(fB);
-
-// 吊顶（檐下白色天花）
-const soffitMat = new THREE.MeshStandardMaterial({ color: 0xf3edd9, roughness: 0.9, side: THREE.DoubleSide });
-const soffit = new THREE.Mesh(new THREE.PlaneGeometry(ROOF_W, DEPTH * 2), soffitMat);
-soffit.rotation.x = Math.PI / 2;
-soffit.position.set(0, EAVE_Y - 0.02, 0);
-soffit.receiveShadow = true;
-roof.add(soffit);
-
-// 屋脊
-const ridge = new THREE.Mesh(new THREE.BoxGeometry(ROOF_W, 0.16, 0.34),
-  new THREE.MeshStandardMaterial({ color: 0x7a1f1f, roughness: 0.7 }));
-ridge.position.set(0, RIDGE_Y + 0.06, 0);
-ridge.castShadow = true;
-roof.add(ridge);
-
-// 山墙（左右侧面封堵，米白）
-const gableMat = new THREE.MeshStandardMaterial({ color: 0xe9e2cf, roughness: 0.85, side: THREE.DoubleSide });
-function makeGable(side) {
-  const g = new THREE.BufferGeometry();
-  const v = new Float32Array([
-    -0.1, EAVE_Y, -DEPTH,
-    -0.1, RIDGE_Y, 0,
-    -0.1, EAVE_Y, DEPTH,
-  ]);
-  g.setAttribute('position', new THREE.BufferAttribute(v, 3));
-  g.setIndex([0, 1, 2]);
-  g.computeVertexNormals();
-  const m = new THREE.Mesh(g, gableMat);
-  m.position.x = side * (ROOF_W / 2);
-  m.castShadow = true; m.receiveShadow = true;
-  return m;
-}
-roof.add(makeGable(-1));
-roof.add(makeGable(1));
-
-/* ============ 左侧米色建筑 + 竖排校名 ============ */
+/* ============ 左侧米色建筑（红瓦四坡屋檐） ============ */
 function makeGateBuilding() {
   const b = new THREE.Group();
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xd8c9a8, roughness: 0.9 });
@@ -426,17 +435,13 @@ function makeGateBuilding() {
   // 主体（两层）
   const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.6, 5.0), wallMat);
   body.position.set(0, 2.3, 0); body.castShadow = true; body.receiveShadow = true; b.add(body);
-  // 顶部压顶
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.18, 5.15), trimMat);
-  cap.position.set(0, 4.69, 0); b.add(cap);
   // 层间线
   const line = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.1, 5.1), darkMat);
   line.position.set(0, 2.3, 0); b.add(line);
-  // 窗户（两层，正面），右上角留给竖标牌
+  // 窗户（两层，正面）
   const winGeo = new THREE.BoxGeometry(1.1, 1.15, 0.1);
   for (let r = 0; r < 2; r++) {
     for (let c = -1; c <= 1; c++) {
-      if (r === 1 && c === 1) continue;
       const cx = c * 1.3, cy = 1.25 + r * 2.3;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.27, 0.06), trimMat);
       frame.position.set(cx, cy, 2.50); b.add(frame);
@@ -447,30 +452,29 @@ function makeGateBuilding() {
   // 一层入口
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.0, 0.1), darkMat);
   door.position.set(-1.3, 1.0, 2.53); b.add(door);
-  // 竖排校名标牌"荆州市江陵中学"
-  const vSignTex = makeVerticalTextTexture({
-    text: '荆州市江陵中学', bg: stoneBg, fg: '#2a2a2a', w: 220, h: 900, fontSize: 76,
-  });
-  const signFrame = new THREE.Mesh(new THREE.BoxGeometry(0.72, 2.57, 0.06), trimMat);
-  signFrame.position.set(1.75, 3.0, 2.51); b.add(signFrame);
-  const vSign = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.45),
-    new THREE.MeshStandardMaterial({ map: vSignTex, roughness: 0.85 }));
-  vSign.position.set(1.75, 3.0, 2.54); b.add(vSign);
+  // 顶部红瓦四坡屋檐（与门楼同款）
+  const lbTex = makeRoofTileTexture();
+  lbTex.repeat.set(6, 2);
+  const lbRoofMat = new THREE.MeshStandardMaterial({ map: lbTex, roughness: 0.7, metalness: 0.0, side: THREE.DoubleSide });
+  b.add(makeHipRoof(2.72, 3.12, 1.15, 4.74, 5.42, lbRoofMat));
+  const lbFascia = new THREE.Mesh(new THREE.BoxGeometry(5.44, 0.14, 6.24), creamMat);
+  lbFascia.position.set(0, 4.72, 0); lbFascia.castShadow = true; b.add(lbFascia);
+  const lbRidge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.30),
+    new THREE.MeshStandardMaterial({ color: 0x8a2424, roughness: 0.7 }));
+  lbRidge.position.set(0, 5.45, 0); b.add(lbRidge);
   return b;
 }
 const leftBuilding = makeGateBuilding();
-leftBuilding.position.set(11.1, 0, 3);
+leftBuilding.position.set(10.5, 0, 3);
 scene.add(leftBuilding);
 
-// （2026 正视图中无红灯笼，已移除）
-
-/* ============ 伸缩门（中间） ============ */
+/* ============ 黑色伸缩门（柱间闭合） ============ */
 
 function makeSlidingGate(W = 2.0) {
   const g = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.35, metalness: 0.85 });
-  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: 0.4, metalness: 0.8 });
-  const H = 2.0;
+  const metal = new THREE.MeshStandardMaterial({ color: 0x2e3238, roughness: 0.45, metalness: 0.7 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.5, metalness: 0.7 });
+  const H = 1.9;
   // 上下轨
   const railGeo = new THREE.BoxGeometry(W, 0.08, 0.08);
   const top = new THREE.Mesh(railGeo, metal); top.position.y = H; g.add(top);
@@ -489,13 +493,11 @@ function makeSlidingGate(W = 2.0) {
     b1.position.set((x0 + x1) / 2, H / 2, 0);
     b1.rotation.z = -ang; g.add(b1);
     const b2 = b1.clone(); b2.rotation.z = ang; g.add(b2);
-    // 竖杆
     const v = new THREE.Mesh(new THREE.BoxGeometry(0.04, H, 0.04), metal);
     v.position.set(x0, H / 2, 0); g.add(v);
   }
   const vend = new THREE.Mesh(new THREE.BoxGeometry(0.04, H, 0.04), metal);
   vend.position.set(W / 2, H / 2, 0); g.add(vend);
-  // 轮子
   for (let i = 0; i <= seg; i++) {
     const x = -W / 2 + (i / seg) * W;
     const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12), darkMetal);
@@ -504,30 +506,19 @@ function makeSlidingGate(W = 2.0) {
   }
   return g;
 }
-const slideLeft = makeSlidingGate(2.5);
-slideLeft.position.set(-1.25, 0.0, 0.0);
+const slideLeft = makeSlidingGate(4.05);
+slideLeft.position.set(-2.025, 0.0, 0.0);
 gate.add(slideLeft);
-const slideRight = makeSlidingGate(2.5);
+const slideRight = makeSlidingGate(4.05);
 slideRight.scale.x = -1;
-slideRight.position.set(1.25, 0.0, 0.0);
+slideRight.position.set(2.025, 0.0, 0.0);
 gate.add(slideRight);
 
-/* ============ 右侧米色墙体（与正视图一致） ============ */
-const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbb893, roughness: 0.9 });
-const wallCapMat = new THREE.MeshStandardMaterial({ color: 0xb5a07a, roughness: 0.85 });
-const rightWall = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.7, 0.5), wallMat);
-rightWall.position.set(26, 0.85, 3);
-rightWall.castShadow = true; rightWall.receiveShadow = true;
-scene.add(rightWall);
-const rightCap = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 0.62), wallCapMat);
-rightCap.position.set(26, 1.77, 3);
-scene.add(rightCap);
-
-/* ============ 两侧铁艺围栏 ============ */
+/* ============ 右侧灰石柱铁艺围栏 + 石球路障 ============ */
 
 function makeFence(width) {
   const g = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.5, metalness: 0.6 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x24282c, roughness: 0.5, metalness: 0.6 });
   const H = 1.6;
   const top = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, 0.06), metal); top.position.y = H; g.add(top);
   const bot = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, 0.06), metal); bot.position.y = 0.3; g.add(bot);
@@ -536,19 +527,32 @@ function makeFence(width) {
     const x = -width / 2 + (i / n) * width;
     const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, H, 0.03), metal);
     bar.position.set(x, H / 2, 0); g.add(bar);
-    // 枪尖
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 6), metal);
     tip.position.set(x, H + 0.06, 0); g.add(tip);
   }
   return g;
 }
-// 右侧外围铁艺围栏（左侧现为建筑，不再设围栏）
-const fenceR = makeFence(3.0); fenceR.position.set(30, 0, 3); scene.add(fenceR);
-// 围栏立柱
-const postMat = new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: 0.6, metalness: 0.5 });
-[28.5, 31.5].forEach(x => {
-  const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 0.12), postMat);
-  p.position.set(x, 0.9, 3); p.castShadow = true; scene.add(p);
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0x97968f, roughness: 0.92 });
+const stoneDark = new THREE.MeshStandardMaterial({ color: 0x807f79, roughness: 0.92 });
+// 低矮墙基
+const plinth = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.45, 0.36), stoneMat);
+plinth.position.set(27.6, 0.225, 3); plinth.castShadow = true; plinth.receiveShadow = true; scene.add(plinth);
+// 灰石方柱 ×3
+[23.95, 27.6, 31.25].forEach(x => {
+  const p = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.0, 0.62), stoneMat);
+  p.position.set(x, 1.0, 3); p.castShadow = true; p.receiveShadow = true; scene.add(p);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.14, 0.74), stoneDark);
+  cap.position.set(x, 2.05, 3); cap.castShadow = true; scene.add(cap);
+});
+// 铁艺围栏两段（坐于墙基上）
+const fenceA = makeFence(3.04); fenceA.position.set(25.78, 0.45, 3); scene.add(fenceA);
+const fenceB = makeFence(3.04); fenceB.position.set(29.43, 0.45, 3); scene.add(fenceB);
+// 石球路障：街侧人行道一排 + 门内两侧
+const ballGeo = new THREE.SphereGeometry(0.21, 14, 10);
+[[24.4, 3.95], [25.5, 3.95], [26.6, 3.95], [27.7, 3.95], [28.8, 3.95],
+ [14.0, 0.9], [15.2, 0.9], [16.4, 0.9], [20.6, 0.9], [21.8, 0.9], [23.0, 0.9]].forEach(([x, z]) => {
+  const b = new THREE.Mesh(ballGeo, stoneMat);
+  b.position.set(x, 0.21, z); b.castShadow = true; b.receiveShadow = true; scene.add(b);
 });
 
 /* ============ 背景树 ============ */
@@ -1565,7 +1569,10 @@ const colliders = [
   [-82.5, -11.5, -41.25, -24.75], // 西南灰顶长楼
   [-80.5, -59.5, 1, 15], [-56.5, -35.5, 1, 15], [-32.5, -11.5, 1, 15], // 南侧西长楼 ×3
   [69.7, 99.7, -9.5, 8.5],      // 南侧东长楼
-  [8.5, 13.5, 0, 6],            // 校门左侧校名楼
+  [7.9, 13.1, 0, 6],            // 校门左侧校名楼
+  [13.47, 14.43, 3.67, 4.63], [13.47, 14.43, 1.37, 2.33],   // 门楼左前/左后柱
+  [22.57, 23.53, 3.67, 4.63], [22.57, 23.53, 1.37, 2.33],   // 门楼右前/右后柱
+  [23.6, 31.6, 2.78, 3.22],     // 右侧石柱围栏墙基
 ];
 const WALK_BOUNDS = { x1: -98, x2: 110, z1: -300, z2: 26 };
 function walkBlocked(x, z) {
