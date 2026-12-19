@@ -1849,6 +1849,7 @@ const fp = {
   camDist: 2.7,
   y: 0, vy: 0,                       // 跳跃高度与垂直速度
   joy: { x: 0, y: 0 },               // 摇杆输出（-1..1，y 负 = 向前）
+  face: 0,                           // 人物朝向角（跟随摇杆/移动方向，独立于相机偏航）
   run: false,                        // 奔跑开关（奔跑按钮点击切换）
   pos: new THREE.Vector3(),
   keys: { f: false, b: false, l: false, r: false, run: false },
@@ -1890,7 +1891,7 @@ function enterWalk() {
   savedCam.target.copy(controls.target);
   fp.on = true;
   fp.yaw = 0; fp.pitch = 0; fp.yawT = 0; fp.pitchT = 0; fp.camDist = 2.7; fp.y = 0; fp.vy = 0;
-  fp.joy.x = 0; fp.joy.y = 0; fp.run = false;
+  fp.joy.x = 0; fp.joy.y = 0; fp.run = false; fp.face = 0;
   if (runBtn) runBtn.classList.remove('active');
   resetJoy();
   fp.pos.set(18.5, 0, -6); // 校门内广场起步，面向校园（北）
@@ -2071,8 +2072,15 @@ function animate() {
       const kScale = Math.min(1, mag) / mag; // 斜向不加速，摇杆半推半速
       f *= kScale; r *= kScale;
       const sy = Math.sin(fp.yaw), cy = Math.cos(fp.yaw);
-      const dx = (-sy * f + cy * r) * speed * dt;
-      const dz = (-cy * f - sy * r) * speed * dt;
+      const wxF = (-sy * f + cy * r);   // 世界移动方向（朝相机前/右合成）
+      const wzF = (-cy * f - sy * r);
+      // 人物朝向跟随摇杆/移动方向：向目标朝向角平滑转身（最短角差）
+      const tFace = Math.atan2(-wxF, -wzF);
+      let dFace = tFace - fp.face;
+      dFace = Math.atan2(Math.sin(dFace), Math.cos(dFace));
+      fp.face += dFace * Math.min(1, dt * 12);
+      const dx = wxF * speed * dt;
+      const dz = wzF * speed * dt;
       const nx = fp.pos.x + dx;
       if (!walkBlocked(nx, fp.pos.z)) fp.pos.x = nx;
       const nz = fp.pos.z + dz;
@@ -2113,7 +2121,7 @@ function animate() {
       ? Math.abs(Math.sin(selfLegSwing)) * (running ? 0.075 : 0.035)
       : 0;
     selfBody.position.set(fp.pos.x, bob + fp.y, fp.pos.z);
-    selfBody.rotation.y = fp.yaw;
+    selfBody.rotation.y = fp.face; // 人物朝向跟随摇杆方向（不随相机转头）
     // 各姿态的目标关节角（rotation.x：腿/臂 正值向前摆；膝向后弯为负；肘向前弯为正；前倾为负）
     let tHipL = 0, tHipR = 0, tKneeL = -0.04, tKneeR = -0.04;
     let tArmL = 0, tArmR = 0, tElbowL = 0.10, tElbowR = 0.10;
