@@ -309,14 +309,14 @@ scene.add(ground);
 const walkMat = new THREE.MeshStandardMaterial({ color: 0x9a9488, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const walk = new THREE.Mesh(new THREE.PlaneGeometry(240, 6), walkMat);
 walk.rotation.x = -Math.PI / 2;
-walk.position.set(0, 0.04, 9);
+walk.position.set(0, 0.06, 9);
 walk.receiveShadow = true;
 scene.add(walk);
 // 门前城市道路
 const frontStreet = new THREE.Mesh(new THREE.PlaneGeometry(340, 14),
   new THREE.MeshStandardMaterial({ color: 0x3c4045, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
 frontStreet.rotation.x = -Math.PI / 2;
-frontStreet.position.set(0, 0.03, 27);
+frontStreet.position.set(0, 0.06, 27);
 frontStreet.receiveShadow = true;
 scene.add(frontStreet);
 
@@ -1035,17 +1035,17 @@ function buildTrackField(cx, cz) {
   // 分道线 / 终点线 / 道次号叠加层
   const lines = new THREE.Mesh(new THREE.PlaneGeometry(OUT_W, OUT_L),
     new THREE.MeshBasicMaterial({ map: makeTrackLinesTexture(), transparent: true, depthWrite: false }));
-  lines.rotation.x = -Math.PI / 2; lines.position.y = 0.15; g.add(lines);
+  lines.rotation.x = -Math.PI / 2; lines.position.y = 0.18; g.add(lines);
   // 足球场草地
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(60, 74),
     new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.95 }));
-  pitch.rotation.x = -Math.PI / 2; pitch.position.y = 0.17; pitch.receiveShadow = true; g.add(pitch);
+  pitch.rotation.x = -Math.PI / 2; pitch.position.y = 0.28; pitch.receiveShadow = true; g.add(pitch);
   // 内场小篮球场 ×2（两端 D 区）
   const ct = makeSmallCourtTexture();
   const courtMat = new THREE.MeshStandardMaterial({ map: ct, roughness: 0.9 });
   [[-5.5, -45.5], [-5.5, 47.5]].forEach(([dx, dz]) => {
     const court = new THREE.Mesh(new THREE.PlaneGeometry(34, 15), courtMat);
-    court.rotation.x = -Math.PI / 2; court.position.set(dx, 0.18, dz); court.receiveShadow = true; g.add(court);
+    court.rotation.x = -Math.PI / 2; court.position.set(dx, 0.30, dz); court.receiveShadow = true; g.add(court);
   });
   // 内场小篮球场篮架（每片 2 个）
   const metal = new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: 0.5, metalness: 0.4 });
@@ -1073,7 +1073,7 @@ function buildTrackField(cx, cz) {
   const GW = 5.0, GH = 2.0, GD = 1.7, GBH = 0.9;
   [-1, 1].forEach(s => {
     const gp = new THREE.Group();
-    gp.position.set(0, 0.17, s * 36.0);
+    gp.position.set(0, 0.28, s * 36.0);
     const slopeLen = Math.hypot(GD, GH - GBH);
     [-1, 1].forEach(px => {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, GH, 10), postMat);
@@ -1125,7 +1125,7 @@ function buildBasketballCourt(cx, cz) {
   const g = new THREE.Group();
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 28),
     new THREE.MeshStandardMaterial({ map: makeBasketballTexture(), roughness: 0.9 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.10; floor.receiveShadow = true; g.add(floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.13; floor.receiveShadow = true; g.add(floor);
   const metal = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.5 });
   const boardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
   const rimMat = new THREE.MeshStandardMaterial({ color: 0xd85a2a, roughness: 0.5 });
@@ -1152,7 +1152,7 @@ function buildNWCourts() {
   for (let i = 0; i < 6; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 13),
       new THREE.MeshStandardMaterial({ map: miniTex, roughness: 0.9 }));
-    m.rotation.x = -Math.PI / 2; m.position.set(-55.4 + i * 6.8, 0.11, -211.5); m.receiveShadow = true; scene.add(m);
+    m.rotation.x = -Math.PI / 2; m.position.set(-55.4 + i * 6.8, 0.14, -211.5); m.receiveShadow = true; scene.add(m);
   }
 }
 buildNWCourts();
@@ -1254,11 +1254,11 @@ function buildXingzhi(cx, cz) {
   // 内院铺地 + 圆形图案 + 花坛
   const yard = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * t, D - 2 * t),
     new THREE.MeshStandardMaterial({ color: 0xd3cdc1, roughness: 0.95 }));
-  yard.rotation.x = -Math.PI / 2; yard.position.y = 0.07; yard.receiveShadow = true; g.add(yard);
+  yard.rotation.x = -Math.PI / 2; yard.position.y = 0.09; yard.receiveShadow = true; g.add(yard);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x6f695f });
   [[8.2, 7.4], [2.9, 2.3]].forEach(([ro, ri]) => {
     const ring = new THREE.Mesh(new THREE.RingGeometry(ri, ro, 48), ringMat);
-    ring.rotation.x = -Math.PI / 2; ring.position.set(-10, 0.05, 1.5); g.add(ring);
+    ring.rotation.x = -Math.PI / 2; ring.position.set(-10, 0.14, 1.5); g.add(ring);
   });
   const planter = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 0.9, 24),
     new THREE.MeshStandardMaterial({ color: 0x9c8f80, roughness: 0.9 }));
@@ -1522,12 +1522,12 @@ function addPlane(w, d, x, z, mat, y = 0.06) {
 }
 addPlane(162, 10, -7, -15.5, roadMat);        // 校门北侧东西向道路
 addPlane(37, 15.5, 50.5, -2.75, asphaltMat);  // 南停车场（校门东侧）
-addPlane(4.5, 204, -5.5, -122.5, roadMat);    // 跑道西侧南北向道路
+addPlane(4.5, 204, -6.0, -122.5, roadMat);    // 跑道西侧南北向道路
 addPlane(36, 38, -30, -149.5, paveMat);       // 明德楼与逸夫楼之间的广场
-addPlane(62, 24, 37, -32, paveMat2);          // 南广场（跑道南侧花园）
+addPlane(62, 23.5, 37, -32.25, paveMat2);     // 南广场（跑道南侧花园；北边与校门道路齐平不重叠）
 addPlane(22, 10.5, 18.5, -5.2, paveMat2, 0.08); // 校门内广场铺地
 addPlane(62, 27, 26, -242, asphaltMat);       // 北停车场
-addPlane(64, 10, -40, -72, asphaltMat);       // 逸夫楼南侧停车带
+addPlane(63, 10, -40.5, -72, asphaltMat);     // 逸夫楼南侧停车带（与南北向道路留缝不重叠）
 // 南广场绿篱花坛
 [[18, -38.5], [42, -38.5], [18, -25.5], [42, -25.5]].forEach(([x, z]) => addPlane(14, 3, x, z, lawnMat, 0.11));
 
