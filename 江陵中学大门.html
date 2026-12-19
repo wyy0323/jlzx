@@ -1792,7 +1792,7 @@ function enterWalk() {
   for (const k in fp.keys) fp.keys[k] = false;
   camera.fov = 68; camera.updateProjectionMatrix();
   camera.rotation.order = 'YXZ';
-  camera.position.set(fp.pos.x, 1.7, fp.pos.z + 2.7); // 相机在人物身后
+  camera.position.set(fp.pos.x, 1.45, fp.pos.z + 2.7); // 相机在人物身后
   camera.rotation.set(0, 0, 0, 'YXZ');
   controls.enabled = false;
   document.body.classList.add('walk');
@@ -1871,7 +1871,7 @@ let lookDrag = null;
 const lookLocked = () => document.pointerLockElement === renderer.domElement;
 const applyLook = (dx, dy, sens) => {
   fp.yawT -= dx * sens;
-  fp.pitchT = Math.max(-1.15, Math.min(1.15, fp.pitchT - dy * sens));
+  fp.pitchT = Math.max(-1.15, Math.min(0.42, fp.pitchT - dy * sens));
 };
 renderer.domElement.addEventListener('pointerdown', e => {
   if (!fp.on) return;
@@ -1934,13 +1934,21 @@ function animate() {
       fp.y += fp.vy * dt;
       if (fp.y <= 0) { fp.y = 0; fp.vy = 0; }
     }
-    // 人物为基准：人物站在 fp.pos 原地转身/移动，相机在人物身后跟随（被墙挡住时自动拉近并平滑过渡）
+    // 相机绕人物公转：水平方向在人物身后，俯仰角让相机升高/降低（低头俯视、抬头仰视），始终看向人物
     const fwdX = -Math.sin(fp.yaw), fwdZ = -Math.cos(fp.yaw);
+    const elev = -fp.pitch;                       // pitch<0 低头 → 相机升高俯视；pitch>0 抬头 → 相机降低仰视
+    const cosE = Math.max(0.25, Math.cos(elev));
     let distT = 2.7;
-    while (distT > 0.9 && walkBlocked(fp.pos.x - fwdX * distT, fp.pos.z - fwdZ * distT)) distT -= 0.3;
+    while (distT > 0.9 && walkBlocked(fp.pos.x - fwdX * cosE * distT, fp.pos.z - fwdZ * cosE * distT)) distT -= 0.3;
     fp.camDist += (distT - fp.camDist) * (1 - Math.exp(-dt * 8));
-    camera.position.set(fp.pos.x - fwdX * fp.camDist, 1.7 + fp.y, fp.pos.z - fwdZ * fp.camDist);
-    camera.rotation.set(fp.pitch, fp.yaw, 0, 'YXZ');
+    const pivotY = 1.45 + fp.y;
+    const camY = Math.max(0.35, pivotY + Math.sin(elev) * fp.camDist);
+    camera.position.set(
+      fp.pos.x - fwdX * cosE * fp.camDist,
+      camY,
+      fp.pos.z - fwdZ * cosE * fp.camDist
+    );
+    camera.lookAt(fp.pos.x, pivotY, fp.pos.z);
     // 人物模型：转动视角时原地旋转，行走时摆臂迈步，跳跃时双腿屈起、双臂上摆
     selfBody.visible = true;
     const moving = !!(f || r);
