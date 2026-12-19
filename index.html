@@ -1422,71 +1422,93 @@ treeList.forEach(([x, z, s]) => plantTree(x, z, s));
 
 /* ============ 第一视角人物模型 ============ */
 
-// 第一视角人物模型：全身（参照校服效果图：藏青 + 浅蓝 + 白，短袖 polo 上衣 + 藏青白条运动裤 + 白球鞋）
+// 第一视角人物模型：校服女生全身像，显示在视角正前方（藏青+白+浅蓝连帽外套、马尾、运动裤、白球鞋）
 const selfBody = new THREE.Group();
-const selfSkinMat = new THREE.MeshStandardMaterial({ color: 0xf0c8a0, roughness: 0.8 });
-const selfWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf3f3ef, roughness: 0.85 }); // 上衣白色主体 / 裤子白条 / 球鞋
-const selfNavyMat = new THREE.MeshStandardMaterial({ color: 0x1f2c4a, roughness: 0.85 });  // 藏青：袖 / 领 / 裤
-const selfLightMat = new THREE.MeshStandardMaterial({ color: 0x8fb9e0, roughness: 0.8 });  // 浅蓝点缀
-// 躯干：白色胸腔 + 双肩 + 藏青腰胯（头部不建，相机即眼睛位置）
-const selfChest = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.52, 0.20), selfWhiteMat);
-selfChest.position.y = 1.16; selfChest.castShadow = true; selfBody.add(selfChest);
-// 上衣下摆浅蓝拼色条
-const selfHem = new THREE.Mesh(new THREE.BoxGeometry(0.385, 0.06, 0.205), selfLightMat);
-selfHem.position.y = 0.93; selfBody.add(selfHem);
-const selfShoulders = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.20), selfWhiteMat);
-selfShoulders.position.y = 1.36; selfShoulders.castShadow = true; selfBody.add(selfShoulders);
-// 肩部藏青插肩袖拼块 + 浅蓝肩线（低头时辨认肩部造型）
-[-1, 1].forEach(s => {
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.145, 0.205), selfNavyMat);
-  cap.position.set(s * 0.20, 1.36, 0); selfBody.add(cap);
-  const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.148, 0.208), selfLightMat);
-  line.position.set(s * 0.145, 1.36, 0); selfBody.add(line);
-});
-const selfHips = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.20, 0.20), selfNavyMat);
-selfHips.position.y = 0.80; selfHips.castShadow = true; selfBody.add(selfHips);
-// 藏青衣领 + 浅蓝内衬圈
-const selfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 16), selfNavyMat);
-selfCollar.rotation.x = Math.PI / 2; selfCollar.position.set(0, 1.435, 0); selfBody.add(selfCollar);
-const selfCollarIn = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.01, 8, 16), selfLightMat);
-selfCollarIn.rotation.x = Math.PI / 2; selfCollarIn.position.set(0, 1.442, 0); selfBody.add(selfCollarIn);
-function makeSelfArm(side) {
+const selfSkinMat = new THREE.MeshStandardMaterial({ color: 0xf4d2b8, roughness: 0.8 });
+const selfWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf3f3ef, roughness: 0.85 });
+const selfNavyMat = new THREE.MeshStandardMaterial({ color: 0x1f2c4a, roughness: 0.85 });
+const selfLightMat = new THREE.MeshStandardMaterial({ color: 0x9cc4ea, roughness: 0.8 });
+const selfHairMat = new THREE.MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.6 });
+const selfZipMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.5, metalness: 0.4 });
+// —— 腿：藏青运动裤 + 白色侧条 + 白球鞋（藏青鞋底）——
+function makeSelfLeg(side) {
   const pivot = new THREE.Group();
-  pivot.position.set(side * 0.28, 1.35, 0);
-  // 藏青短袖 + 白色袖口边 + 小臂 + 手
-  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.30, 0.12), selfNavyMat);
-  sleeve.position.y = -0.15; sleeve.castShadow = true; pivot.add(sleeve);
-  const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.025, 0.125), selfWhiteMat);
-  cuff.position.y = -0.305; pivot.add(cuff);
-  const fore = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.34, 0.10), selfSkinMat);
-  fore.position.y = -0.49; fore.castShadow = true; pivot.add(fore);
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), selfSkinMat);
-  hand.position.y = -0.68; pivot.add(hand);
+  pivot.position.set(side * 0.10, 0.80, 0);
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.74, 0.165), selfNavyMat);
+  l.position.y = -0.37; l.castShadow = true; pivot.add(l);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.72, 0.05), selfWhiteMat);
+  stripe.position.set(side * 0.078, -0.37, 0); pivot.add(stripe);
+  const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.09, 0.26), selfWhiteMat);
+  shoe.position.set(0, -0.755, -0.045); pivot.add(shoe);
+  const sole = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.03, 0.265), selfNavyMat);
+  sole.position.set(0, -0.815, -0.045); pivot.add(sole);
   selfBody.add(pivot);
   return pivot;
 }
-function makeSelfLeg(side) {
+// —— 手臂：藏青长袖 + 白色臂条 + 手 ——
+function makeSelfArm(side) {
   const pivot = new THREE.Group();
-  pivot.position.set(side * 0.10, 0.80, -0.50); // 双腿略前移，低头时从躯干前方露出
-  const l = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.72, 0.17), selfNavyMat);
-  l.position.y = -0.36; l.castShadow = true; pivot.add(l);
-  // 裤侧白条 + 浅蓝细条
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.70, 0.06), selfWhiteMat);
-  stripe.position.set(side * 0.08, -0.36, 0); pivot.add(stripe);
-  const stripe2 = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.70, 0.02), selfLightMat);
-  stripe2.position.set(side * 0.08, -0.36, 0.04); pivot.add(stripe2);
-  // 白色球鞋（鞋底藏青）
-  const s = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.25), selfWhiteMat);
-  s.position.set(0, -0.75, -0.04); pivot.add(s);
-  const sole = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.03, 0.255), selfNavyMat);
-  sole.position.set(0, -0.805, -0.04); pivot.add(sole);
+  pivot.position.set(side * 0.265, 1.34, 0);
+  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.50, 0.125), selfNavyMat);
+  sleeve.position.y = -0.25; sleeve.castShadow = true; pivot.add(sleeve);
+  const sstripe = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.30, 0.10), selfWhiteMat);
+  sstripe.position.set(side * 0.058, -0.12, 0); pivot.add(sstripe);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), selfSkinMat);
+  hand.position.y = -0.53; pivot.add(hand);
   selfBody.add(pivot);
   return pivot;
 }
 const selfArmL = makeSelfArm(-1), selfArmR = makeSelfArm(1);
 const selfLegL = makeSelfLeg(-1), selfLegR = makeSelfLeg(1);
+// —— 躯干：藏青外套 + 前后白色 V 形拼块 + 拉链 + 胸章 + 腰胯 ——
+const selfTorso = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.54, 0.23), selfNavyMat);
+selfTorso.position.y = 1.13; selfTorso.castShadow = true; selfBody.add(selfTorso);
+const selfWaist = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.22), selfNavyMat);
+selfWaist.position.y = 0.84; selfWaist.castShadow = true; selfBody.add(selfWaist);
+[-1, 1].forEach(zSide => {
+  [-1, 1].forEach(s => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.30, 0.014), selfWhiteMat);
+    bar.position.set(s * 0.115, 1.27, zSide * 0.121);
+    bar.rotation.z = -s * 0.62;
+    selfBody.add(bar);
+  });
+});
+const selfZip = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.52, 0.014), selfZipMat);
+selfZip.position.set(0, 1.13, -0.122); selfBody.add(selfZip);
+const selfBadge = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 14), selfWhiteMat);
+selfBadge.rotation.x = Math.PI / 2; selfBadge.position.set(-0.11, 1.23, -0.123); selfBody.add(selfBadge);
+// —— 连帽：浅蓝内衬围领 + 背后垂下的浅蓝帽兜（白色帽沿） ——
+const selfHoodIn = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.034, 10, 20), selfLightMat);
+selfHoodIn.rotation.x = Math.PI / 2; selfHoodIn.position.set(0, 1.43, 0.01); selfBody.add(selfHoodIn);
+const selfHoodBack = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), selfLightMat);
+selfHoodBack.scale.set(1.12, 0.78, 0.62); selfHoodBack.position.set(0, 1.40, 0.125); selfHoodBack.castShadow = true; selfBody.add(selfHoodBack);
+const selfHoodTrim = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.026, 8, 18), selfWhiteMat);
+selfHoodTrim.rotation.x = 1.25; selfHoodTrim.position.set(0, 1.42, 0.09); selfHoodTrim.scale.set(1.1, 1, 0.8); selfBody.add(selfHoodTrim);
+// —— 颈 + 头 + 黑发（齐刘海 + 头顶发帽）+ 五官 ——
+const selfNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.10, 10), selfSkinMat);
+selfNeck.position.y = 1.44; selfBody.add(selfNeck);
+const selfHead = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), selfSkinMat);
+selfHead.position.y = 1.555; selfHead.scale.set(1, 1.08, 0.96); selfHead.castShadow = true; selfBody.add(selfHead);
+const selfHairCap = new THREE.Mesh(new THREE.SphereGeometry(0.126, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.60), selfHairMat);
+selfHairCap.position.y = 1.56; selfHairCap.scale.set(1.03, 1.06, 1.0); selfBody.add(selfHairCap);
+[-1, 1].forEach(s => {
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), selfHairMat);
+  eye.position.set(s * 0.042, 1.558, -0.106); selfBody.add(eye);
+});
+const selfMouth = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.008, 0.01),
+  new THREE.MeshStandardMaterial({ color: 0xc97a7a, roughness: 0.8 }));
+selfMouth.position.set(0, 1.508, -0.109); selfBody.add(selfMouth);
+// —— 黑色高马尾（垂在脑后，行走时轻摆） ——
+const selfPony = new THREE.Group();
+selfPony.position.set(0, 1.62, 0.105);
+const ponyA = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.042, 0.28, 10), selfHairMat);
+ponyA.position.set(0, -0.125, 0.065); ponyA.rotation.x = -0.48; selfPony.add(ponyA);
+const ponyB = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.016, 0.36, 10), selfHairMat);
+ponyB.position.set(0, -0.37, 0.175); ponyB.rotation.x = -0.22; selfPony.add(ponyB);
+const ponyTie = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.05, 10), selfWhiteMat);
+ponyTie.position.set(0, -0.015, 0.012); ponyTie.rotation.x = -0.5; selfPony.add(ponyTie);
+selfBody.add(selfPony);
 selfBody.visible = false;
-selfBody.scale.setScalar(0.85); // 略缩小，低头时身体各部位不至于离镜头过近
 scene.add(selfBody);
 let selfLegSwing = 0;
 
@@ -1669,19 +1691,21 @@ function animate() {
     }
     camera.position.set(fp.pos.x, 1.7, fp.pos.z);
     camera.rotation.set(fp.pitch, fp.yaw, 0, 'YXZ');
-    // 第一视角自身模型：位置/朝向同步，行走时双腿摆动（低头可见）
+    // 人物模型：站在视角正前方 2.7m 处，随视角位置/朝向同步，行走时摆臂迈步、身体起伏、马尾轻摆
     selfBody.visible = true;
-    selfBody.position.set(fp.pos.x, 0, fp.pos.z);
-    selfBody.rotation.y = fp.yaw;
     const moving = !!(f || r);
     if (moving) selfLegSwing += dt * speed * 2.3;
-    const sw = moving ? Math.sin(selfLegSwing) * 0.55 : 0;
+    const fwdX = -Math.sin(fp.yaw), fwdZ = -Math.cos(fp.yaw);
+    const bob = moving ? Math.abs(Math.sin(selfLegSwing)) * 0.04 : 0;
+    selfBody.position.set(fp.pos.x + fwdX * 2.7, bob, fp.pos.z + fwdZ * 2.7);
+    selfBody.rotation.y = fp.yaw;
+    const sw = moving ? Math.sin(selfLegSwing) * 0.5 : 0;
     const k = Math.min(1, dt * 14);
     selfLegL.rotation.x += (sw - selfLegL.rotation.x) * k;
     selfLegR.rotation.x = -selfLegL.rotation.x;
-    selfArmL.rotation.x += (-sw * 0.75 - selfArmL.rotation.x) * k;
-    selfArmR.rotation.x += (sw * 0.75 - selfArmR.rotation.x) * k;
-    selfBody.position.y = moving ? Math.abs(Math.sin(selfLegSwing)) * 0.035 : 0; // 行走时身体轻微起伏
+    selfArmL.rotation.x += (-sw * 0.7 - selfArmL.rotation.x) * k;
+    selfArmR.rotation.x += (sw * 0.7 - selfArmR.rotation.x) * k;
+    selfPony.rotation.x += ((moving ? Math.sin(selfLegSwing * 2) * 0.10 + 0.06 : 0) - selfPony.rotation.x) * k;
   } else {
     controls.update();
   }
