@@ -49,7 +49,15 @@
   .dpad-btn.left { grid-column: 1; grid-row: 2; }
   .dpad-btn.down { grid-column: 2; grid-row: 2; }
   .dpad-btn.right { grid-column: 3; grid-row: 2; }
-  .dpad-btn.jump { grid-column: 3; grid-row: 1; font-size: 24px; background: rgba(30,70,50,.66); }
+  #jumpBtn {
+    position: fixed; right: 30px; bottom: 36px; z-index: 15; display: none;
+    width: 88px; height: 88px; border-radius: 50%; border: 1px solid rgba(255,255,255,.45);
+    background: rgba(30,70,50,.68); color: #fff; font-size: 34px; line-height: 1;
+    cursor: pointer; user-select: none; touch-action: none;
+    align-items: center; justify-content: center;
+  }
+  body.walk #jumpBtn { display: flex; }
+  #jumpBtn:active, #jumpBtn.on { background: rgba(220,120,60,.9); }
 </style>
 <script type="importmap">
 {
@@ -73,8 +81,8 @@
   <button class="dpad-btn left" data-k="l" title="左移">◀</button>
   <button class="dpad-btn down" data-k="b" title="后退">▼</button>
   <button class="dpad-btn right" data-k="r" title="右移">▶</button>
-  <button class="dpad-btn jump" data-jump="1" title="跳跃（空格）">⤒</button>
 </div>
+<button id="jumpBtn" title="跳跃（空格）">⤒</button>
 <div id="loading">加载中…</div>
 
 <script type="module">
@@ -1846,8 +1854,8 @@ document.querySelectorAll('.dpad-btn[data-k]').forEach(btn => {
   btn.addEventListener('contextmenu', e => e.preventDefault());
 });
 
-// 屏幕跳跃按钮
-const jumpBtn = document.querySelector('.dpad-btn.jump');
+// 屏幕跳跃按钮（右下角）
+const jumpBtn = document.getElementById('jumpBtn');
 if (jumpBtn) {
   jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); tryJump(); jumpBtn.classList.add('on'); });
   const jOff = () => jumpBtn.classList.remove('on');
