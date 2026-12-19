@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>江陵中学 · 校园全景 3D 还原</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -59,6 +59,29 @@
   }
   body.walk #jumpBtn { display: flex; }
   #jumpBtn:active, #jumpBtn.on { background: rgba(220,120,60,.72); }
+  /* 手机横屏（屏幕高度较小）时紧凑布局，避免控件占满画面 */
+  @media (max-height: 520px) {
+    .overlay { left: max(12px, env(safe-area-inset-left)); top: 10px; }
+    .overlay h1 { font-size: 15px; letter-spacing: 1px; }
+    .overlay p { font-size: 10px; margin-top: 2px; }
+    .hint { font-size: 10px; bottom: 8px; right: max(12px, env(safe-area-inset-right)); }
+    body.walk .overlay { display: none; }
+    #fpToggle { top: 10px; right: max(12px, env(safe-area-inset-right)); padding: 6px 12px; font-size: 12px; }
+    #dpad { left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px); gap: 6px; }
+    .dpad-btn { width: 46px; height: 46px; font-size: 18px; border-radius: 11px; }
+    #jumpBtn { right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 66px; height: 66px; font-size: 28px; }
+  }
+  /* 手机竖屏：提示旋转到横屏 */
+  #rotateHint {
+    position: fixed; inset: 0; z-index: 30; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: rgba(10,20,30,.74); color: #fff; text-align: center; letter-spacing: 1px;
+    font-size: 16px; cursor: pointer; user-select: none;
+  }
+  #rotateHint .ico { font-size: 52px; animation: rotIco 2.2s ease-in-out infinite; }
+  #rotateHint .sub { font-size: 12px; opacity: .78; letter-spacing: 0; }
+  @keyframes rotIco { 0%, 20% { transform: rotate(0deg); } 50%, 70% { transform: rotate(90deg); } 100% { transform: rotate(0deg); } }
+  @media (orientation: portrait) and (pointer: coarse) { #rotateHint { display: flex; } }
 </style>
 <script type="importmap">
 {
@@ -84,6 +107,11 @@
   <button class="dpad-btn right" data-k="r" title="右移">▶</button>
 </div>
 <button id="jumpBtn" title="跳跃（空格）">⤒</button>
+<div id="rotateHint">
+  <div class="ico">📱</div>
+  <div>请将手机横屏浏览</div>
+  <div class="sub">旋转手机即可自动适配 · 点此尝试全屏横屏</div>
+</div>
 <div id="loading">加载中…</div>
 
 <script type="module">
@@ -1783,6 +1811,32 @@ const hintEl = document.querySelector('.hint');
 const HINT_ORBIT = '左键拖动旋转 · 右键拖动平移 · 滚轮缩放';
 const HINT_WALK = '点击画面锁定鼠标转头（ESC 释放；触屏可直接拖动）· WASD / 方向键 / 按钮移动 · 空格 跳跃 · Shift 加速 · 点右上角返回全景';
 
+// 手机横屏辅助：尽量全屏并锁定横屏（安卓 Chrome 有效；iOS 仅提示旋转）
+const rotateHint = document.getElementById('rotateHint');
+const isTouchDevice = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+let fsByUs = false;
+async function enterLandscape() {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+      fsByUs = true;
+    }
+    if (screen.orientation && screen.orientation.lock) {
+      try { await screen.orientation.lock('landscape'); } catch (e) {}
+    }
+  } catch (e) {}
+}
+function exitLandscape() {
+  try {
+    if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    if (fsByUs && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+  } catch (e) {}
+  fsByUs = false;
+}
+if (rotateHint) {
+  rotateHint.addEventListener('click', () => { if (isTouchDevice) enterLandscape(); });
+}
+
 function enterWalk() {
   savedCam.pos.copy(camera.position);
   savedCam.target.copy(controls.target);
@@ -1799,10 +1853,12 @@ function enterWalk() {
   fpToggle.textContent = '↩ 返回全景';
   fpToggle.classList.add('active');
   hintEl.textContent = HINT_WALK;
+  if (isTouchDevice) enterLandscape(); // 手机进入漫游自动尝试横屏全屏
 }
 function exitWalk() {
   fp.on = false;
   if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+  if (isTouchDevice) exitLandscape();
   for (const k in fp.keys) fp.keys[k] = false;
   selfBody.visible = false;
   camera.fov = 45; camera.updateProjectionMatrix();
@@ -1975,6 +2031,10 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+});
+// 手机横竖屏切换后延迟再重排一次，确保画布填满新视口
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 180);
 });
 
 // 隐藏 loading
