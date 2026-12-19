@@ -1603,7 +1603,7 @@ function enterWalk() {
   for (const k in fp.keys) fp.keys[k] = false;
   camera.fov = 68; camera.updateProjectionMatrix();
   camera.rotation.order = 'YXZ';
-  camera.position.set(fp.pos.x, 1.7, fp.pos.z);
+  camera.position.set(fp.pos.x, 1.7, fp.pos.z + 2.7); // 相机在人物身后
   camera.rotation.set(0, 0, 0, 'YXZ');
   controls.enabled = false;
   document.body.classList.add('walk');
@@ -1696,15 +1696,18 @@ function animate() {
       const nz = fp.pos.z + dz;
       if (!walkBlocked(fp.pos.x, nz)) fp.pos.z = nz;
     }
-    camera.position.set(fp.pos.x, 1.7, fp.pos.z);
+    // 人物为基准：人物站在 fp.pos 原地转身/移动，相机在人物身后 2.7m 跟随（被墙挡住时自动拉近）
+    const fwdX = -Math.sin(fp.yaw), fwdZ = -Math.cos(fp.yaw);
+    let camDist = 2.7;
+    while (camDist > 0.9 && walkBlocked(fp.pos.x - fwdX * camDist, fp.pos.z - fwdZ * camDist)) camDist -= 0.3;
+    camera.position.set(fp.pos.x - fwdX * camDist, 1.7, fp.pos.z - fwdZ * camDist);
     camera.rotation.set(fp.pitch, fp.yaw, 0, 'YXZ');
-    // 人物模型：站在视角正前方 2.7m 处，随视角位置/朝向同步，行走时摆臂迈步、身体起伏、马尾轻摆
+    // 人物模型：转动视角时原地旋转，行走时摆臂迈步、身体起伏、马尾轻摆
     selfBody.visible = true;
     const moving = !!(f || r);
     if (moving) selfLegSwing += dt * speed * 2.3;
-    const fwdX = -Math.sin(fp.yaw), fwdZ = -Math.cos(fp.yaw);
     const bob = moving ? Math.abs(Math.sin(selfLegSwing)) * 0.04 : 0;
-    selfBody.position.set(fp.pos.x + fwdX * 2.7, bob, fp.pos.z + fwdZ * 2.7);
+    selfBody.position.set(fp.pos.x, bob, fp.pos.z);
     selfBody.rotation.y = fp.yaw;
     const sw = moving ? Math.sin(selfLegSwing) * 0.5 : 0;
     const k = Math.min(1, dt * 14);
