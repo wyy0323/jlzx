@@ -1422,22 +1422,49 @@ treeList.forEach(([x, z, s]) => plantTree(x, z, s));
 
 /* ============ 第一视角人物模型 ============ */
 
-// 第一视角人物模型：行走时低头可见的双腿（带迈步摆动动画）
+// 第一视角人物模型：全身（低头可见躯干、双肩、双臂、双腿与鞋；行走时摆臂迈步）
 const selfBody = new THREE.Group();
-const selfLegMat = new THREE.MeshStandardMaterial({ color: 0x4a5f8a, roughness: 0.85 });
+const selfSkinMat = new THREE.MeshStandardMaterial({ color: 0xf0c8a0, roughness: 0.8 });
+const selfShirtMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.85 });
+const selfPantsMat = new THREE.MeshStandardMaterial({ color: 0x4a5f8a, roughness: 0.85 });
 const selfShoeMat = new THREE.MeshStandardMaterial({ color: 0xe6e6e6, roughness: 0.85 });
-function makeSelfLeg(side) {
+// 躯干：胸腔 + 双肩 + 腰胯（头部不建，相机即眼睛位置）
+const selfChest = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.52, 0.20), selfShirtMat);
+selfChest.position.y = 1.16; selfChest.castShadow = true; selfBody.add(selfChest);
+const selfShoulders = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.20), selfShirtMat);
+selfShoulders.position.y = 1.36; selfShoulders.castShadow = true; selfBody.add(selfShoulders);
+const selfHips = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.20, 0.20), selfPantsMat);
+selfHips.position.y = 0.80; selfHips.castShadow = true; selfBody.add(selfHips);
+// 深蓝衣领（低头时辨认肩膀朝向）
+const selfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 16),
+  new THREE.MeshStandardMaterial({ color: 0x2f3d55, roughness: 0.8 }));
+selfCollar.rotation.x = Math.PI / 2; selfCollar.position.set(0, 1.435, 0); selfBody.add(selfCollar);
+function makeSelfArm(side) {
   const pivot = new THREE.Group();
-  pivot.position.set(side * 0.10, 0.82, -0.36);
-  const l = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.16), selfLegMat);
-  l.position.y = -0.36; l.castShadow = true; pivot.add(l);
-  const s = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.10, 0.25), selfShoeMat);
-  s.position.set(0, -0.77, -0.04); pivot.add(s);
+  pivot.position.set(side * 0.28, 1.35, 0);
+  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 0.12), selfShirtMat);
+  sleeve.position.y = -0.17; sleeve.castShadow = true; pivot.add(sleeve);
+  const fore = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.30, 0.10), selfSkinMat);
+  fore.position.y = -0.47; fore.castShadow = true; pivot.add(fore);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), selfSkinMat);
+  hand.position.y = -0.64; pivot.add(hand);
   selfBody.add(pivot);
   return pivot;
 }
+function makeSelfLeg(side) {
+  const pivot = new THREE.Group();
+  pivot.position.set(side * 0.10, 0.80, -0.50); // 双腿略前移，低头时从躯干前方露出
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.72, 0.17), selfPantsMat);
+  l.position.y = -0.36; l.castShadow = true; pivot.add(l);
+  const s = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.10, 0.25), selfShoeMat);
+  s.position.set(0, -0.75, -0.04); pivot.add(s);
+  selfBody.add(pivot);
+  return pivot;
+}
+const selfArmL = makeSelfArm(-1), selfArmR = makeSelfArm(1);
 const selfLegL = makeSelfLeg(-1), selfLegR = makeSelfLeg(1);
 selfBody.visible = false;
+selfBody.scale.setScalar(0.85); // 略缩小，低头时身体各部位不至于离镜头过近
 scene.add(selfBody);
 let selfLegSwing = 0;
 
@@ -1626,9 +1653,13 @@ function animate() {
     selfBody.rotation.y = fp.yaw;
     const moving = !!(f || r);
     if (moving) selfLegSwing += dt * speed * 2.3;
-    const targetSw = moving ? Math.sin(selfLegSwing) * 0.5 : 0;
-    selfLegL.rotation.x += (targetSw - selfLegL.rotation.x) * Math.min(1, dt * 14);
+    const sw = moving ? Math.sin(selfLegSwing) * 0.55 : 0;
+    const k = Math.min(1, dt * 14);
+    selfLegL.rotation.x += (sw - selfLegL.rotation.x) * k;
     selfLegR.rotation.x = -selfLegL.rotation.x;
+    selfArmL.rotation.x += (-sw * 0.75 - selfArmL.rotation.x) * k;
+    selfArmR.rotation.x += (sw * 0.75 - selfArmR.rotation.x) * k;
+    selfBody.position.y = moving ? Math.abs(Math.sin(selfLegSwing)) * 0.035 : 0; // 行走时身体轻微起伏
   } else {
     controls.update();
   }
