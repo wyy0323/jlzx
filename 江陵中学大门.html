@@ -699,17 +699,17 @@ function makeSlidingGate(W = 2.0) {
   }
   return g;
 }
-// 单扇剪叉伸缩门：左端固定在门洞左侧，关门时从左向右伸展铺满门洞，开门时向左折叠收拢
+// 单扇剪叉伸缩门：右端固定在门洞右侧，关门时由右向左伸展铺满门洞，开门时从左向右滑动收拢到右侧
 const GATE_W = 8.0;
 const gateLeaf = new THREE.Group();
 const gateBody = makeSlidingGate(GATE_W);
-gateBody.position.x = GATE_W / 2; // 让门扇从左端 x=0 向右延伸
+gateBody.position.x = -GATE_W / 2; // 让门扇右端对齐门扇组原点，向左延伸
 gateLeaf.add(gateBody);
-gateLeaf.position.set(-GATE_W / 2, 0, 0); // 左端对齐门洞左侧（本地 x = -4）
+gateLeaf.position.set(GATE_W / 2, 0, 0); // 右端对齐门洞右侧（本地 x = +4，世界 x = 22.5）
 gate.add(gateLeaf);
 // 伸缩门开合状态（0 = 关闭，1 = 打开；由靠近校门时出现的交互按钮控制）
 let gateOpen = false, gateAmt = 0;
-const GATE_FOLD = 0.88; // 打开时向左收拢的比例（收拢后约 0.96m 宽）
+const GATE_FOLD = 0.88; // 打开时向右收拢的比例（收拢后约 0.96m 宽）
 function applyGate() {
   gateLeaf.scale.x = 1 - gateAmt * GATE_FOLD;
 }
@@ -2025,10 +2025,11 @@ function walkBlocked(x, z) {
   // 校园外围围栏：西/北/东三面不可穿越，南面仅校门通道（与围栏缺口对齐）可通行
   if (x < FENCE.x0 + 0.6 || x > FENCE.x1 - 0.6 || z < FENCE.z0 + 0.6) return true;
   if (z > FENCE.z1 - 0.6 && !(x > FENCE.gap0 + 0.5 && x < FENCE.gap1 - 0.5)) return true;
-  // 单扇伸缩门（左端固定、从左向右伸展）：关闭时封住整个门洞，打开后收拢在左侧
+  // 单扇伸缩门（右端固定、开门向左→右收拢到右侧）：关闭时封住整个门洞，打开后收拢在右侧
   if (z > 2.25 && z < 3.75) {
     const leafW = GATE_W * (1 - gateAmt * GATE_FOLD);
-    if (x > 13.9 && x < 18.5 - GATE_W / 2 + leafW + 0.25) return true;
+    const leftX = 18.5 + GATE_W / 2 - leafW; // 门扇左端（右端固定在 22.5）
+    if (x > leftX - 0.25 && x < 22.6) return true;
   }
   for (const c of colliders) {
     if (x > c[0] - 0.5 && x < c[1] + 0.5 && z > c[2] - 0.5 && z < c[3] + 0.5) return true;
@@ -2634,10 +2635,10 @@ function animate() {
   } else {
     controls.update();
   }
-  // 伸缩门开合动画（动画期间刷新阴影）
+  // 伸缩门开合动画（动画期间刷新阴影；速度较慢，约 2.5~3 秒完成）
   const gTarget = gateOpen ? 1 : 0;
   if (gateAmt !== gTarget) {
-    gateAmt += (gTarget - gateAmt) * Math.min(1, dt * 5);
+    gateAmt += (gTarget - gateAmt) * Math.min(1, dt * 1.8);
     if (Math.abs(gTarget - gateAmt) < 0.003) gateAmt = gTarget;
     applyGate();
     renderer.shadowMap.needsUpdate = true;
