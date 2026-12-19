@@ -69,6 +69,68 @@
   }
   body.walk #jumpBtn { display: flex; }
   #jumpBtn:active, #jumpBtn.on { background: rgba(220,120,60,.72); }
+  /* 校门开合交互按钮（靠近校门时才显示） */
+  #gateBtn {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 16; display: none;
+    padding: 10px 20px; border-radius: 24px; border: 1px solid rgba(255,255,255,.45);
+    background: rgba(18,28,38,.72); color: #fff; font-size: 14px; letter-spacing: 1px;
+    cursor: pointer; user-select: none; touch-action: manipulation;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    box-shadow: 0 3px 12px rgba(0,0,0,.28);
+  }
+  #gateBtn.show { display: block; }
+  #gateBtn:hover { background: rgba(30,50,70,.9); }
+  #gateBtn.open { background: rgba(190,60,40,.85); border-color: rgba(255,200,170,.8); }
+  /* 右上角小地图（点击放大） */
+  #miniMapWrap {
+    position: fixed; right: 18px; top: 66px; z-index: 14;
+    width: 132px; height: 204px; border-radius: 10px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.5); background: rgba(18,28,38,.55);
+    box-shadow: 0 3px 14px rgba(0,0,0,.3); cursor: pointer; touch-action: manipulation;
+    backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  }
+  #miniMap { display: block; width: 100%; height: 100%; }
+  #miniMapWrap::after {
+    content: '点击放大'; position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 2px 0 3px; text-align: center; font-size: 10px; color: rgba(255,255,255,.9);
+    background: linear-gradient(transparent, rgba(0,0,0,.58)); pointer-events: none;
+  }
+  /* 放大的小地图弹层（标点传送） */
+  #mapModal {
+    position: fixed; inset: 0; z-index: 40; display: none;
+    align-items: center; justify-content: center; padding: 12px;
+    background: rgba(8,14,20,.58);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  }
+  #mapModal.show { display: flex; }
+  .mapPanel {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 12px 14px; border-radius: 14px;
+    background: rgba(16,26,36,.94); border: 1px solid rgba(255,255,255,.28);
+    box-shadow: 0 10px 36px rgba(0,0,0,.45); color: #fff; max-width: 94vw; max-height: 94vh;
+  }
+  .mapHead { display: flex; align-items: center; justify-content: space-between; gap: 18px; font-size: 14px; letter-spacing: 1px; }
+  .mapHead .sub { font-size: 11px; opacity: .72; font-weight: normal; margin-left: 8px; letter-spacing: 0; }
+  #mapClose {
+    width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35);
+    background: rgba(255,255,255,.08); color: #fff; font-size: 14px; cursor: pointer; line-height: 1;
+    flex: none;
+  }
+  #mapClose:hover { background: rgba(255,255,255,.2); }
+  #mapBig {
+    display: block; border-radius: 10px; border: 1px solid rgba(255,255,255,.2);
+    cursor: crosshair; touch-action: manipulation;
+  }
+  .mapFoot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mapFoot button {
+    padding: 8px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.35);
+    background: rgba(255,255,255,.1); color: #fff; font-size: 13px; cursor: pointer;
+    touch-action: manipulation;
+  }
+  .mapFoot button:hover { background: rgba(255,255,255,.2); }
+  .mapFoot #mapGo { background: rgba(200,80,50,.88); border-color: rgba(255,190,160,.8); }
+  .mapFoot #mapGo:disabled { opacity: .42; cursor: default; }
+  .mapFoot .tip { font-size: 11px; opacity: .7; margin-left: auto; }
   /* 手机横屏（屏幕高度较小）时紧凑布局，避免控件占满画面 */
   @media (max-height: 520px) {
     .overlay { left: max(12px, env(safe-area-inset-left)); top: 10px; }
@@ -81,6 +143,13 @@
     #joyKnob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
     #runBtn { right: calc(env(safe-area-inset-right) + 96px); bottom: max(18px, env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 20px; }
     #jumpBtn { right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 66px; height: 66px; font-size: 28px; }
+    #gateBtn { bottom: max(12px, env(safe-area-inset-bottom)); padding: 7px 14px; font-size: 12px; }
+    #miniMapWrap { right: max(10px, env(safe-area-inset-right)); top: 44px; width: 92px; height: 142px; }
+    #miniMapWrap::after { font-size: 8px; padding: 1px 0 2px; }
+    .mapHead { font-size: 12px; }
+    .mapHead .sub { display: none; }
+    .mapFoot button { padding: 6px 11px; font-size: 12px; }
+    .mapFoot .tip { display: none; }
   }
   /* 手机竖屏：提示旋转到横屏 */
   #rotateHint {
@@ -116,6 +185,24 @@
 </div>
 <button id="runBtn" title="奔跑（点击切换）">🏃</button>
 <button id="jumpBtn" title="跳跃（空格）">⤒</button>
+<button id="gateBtn" title="开关校门（靠近校门时显示，也可按 E）">🚪 打开校门</button>
+<div id="miniMapWrap" title="点击放大地图 · 标点传送">
+  <canvas id="miniMap" width="420" height="650"></canvas>
+</div>
+<div id="mapModal">
+  <div class="mapPanel">
+    <div class="mapHead">
+      <div>校园小地图<span class="sub">点击地图放置标点，再点「传送到标点」</span></div>
+      <button id="mapClose" title="关闭">✕</button>
+    </div>
+    <canvas id="mapBig" width="840" height="1300"></canvas>
+    <div class="mapFoot">
+      <button id="mapGo" disabled>📍 传送到标点</button>
+      <button id="mapClear">清除标点</button>
+      <span class="tip">红点为标点 · 黄箭头为当前位置</span>
+    </div>
+  </div>
+</div>
 <div id="rotateHint">
   <div class="ico">📱</div>
   <div>请将手机横屏浏览</div>
@@ -451,7 +538,7 @@ function makeLedTexture(text, fontSize = 68) {
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
-const ledTex = makeLedTexture('2024年普通高校招生全国统一考试湖北省荆州市江陵中学', 68);
+const ledTex = makeLedTexture('以人为本　厚德博学', 84);
 const ledMat = new THREE.MeshStandardMaterial({
   map: ledTex, emissive: new THREE.Color(0xff2222), emissiveMap: ledTex,
   emissiveIntensity: 1.15, roughness: 0.4,
@@ -564,6 +651,17 @@ const slideRight = makeSlidingGate(4.05);
 slideRight.scale.x = -1;
 slideRight.position.set(2.025, 0.0, 0.0);
 gate.add(slideRight);
+// 伸缩门开合状态（0 = 关闭，1 = 打开；由靠近校门时出现的交互按钮控制）
+let gateOpen = false, gateAmt = 0;
+const GATE_SLIDE = 1.0; // 单侧门扇最大外移距离（米）
+function applyGate() {
+  // 门扇外移 + 剪叉折叠（水平压缩），打开后中间留出约 5m 宽通道
+  const sx = 1 - gateAmt * 0.78;
+  slideLeft.position.x = -(2.025 + gateAmt * GATE_SLIDE);
+  slideLeft.scale.x = sx;
+  slideRight.position.x = 2.025 + gateAmt * GATE_SLIDE;
+  slideRight.scale.x = -sx;
+}
 
 /* ============ 右侧灰石柱铁艺围栏 + 石球路障 ============ */
 
@@ -1760,27 +1858,69 @@ selfBody.visible = false;
 scene.add(selfBody);
 let selfLegSwing = 0;
 
-/* ============ 远景建筑剪影 ============ */
+/* ============ 校园外围围栏（与校门右侧同款：石墙基 + 铁艺栏杆 + 灰石柱） ============ */
 
-function makeBgBuilding(w, h, d, color, x, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
-    new THREE.MeshStandardMaterial({ color, roughness: 0.95 }));
-  m.position.set(x, h / 2, z);
-  m.receiveShadow = true;
-  return m;
+const FENCE = { x0: -87, x1: 104, z0: -281, z1: 17, gap0: 13.95, gap1: 23.05 };
+{
+  // 四条边，南侧在校门通道处留口
+  const runs = [
+    [FENCE.x0, FENCE.z1, FENCE.x0, FENCE.z0],          // 西侧
+    [FENCE.x0, FENCE.z0, FENCE.x1, FENCE.z0],          // 北侧
+    [FENCE.x1, FENCE.z0, FENCE.x1, FENCE.z1],          // 东侧
+    [FENCE.x0, FENCE.z1, FENCE.gap0, FENCE.z1],        // 南侧西段
+    [FENCE.gap1, FENCE.z1, FENCE.x1, FENCE.z1],        // 南侧东段
+  ];
+  const pillars = [], rails = [], bars = [];
+  for (const [x0, z0, x1, z1] of runs) {
+    const alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const nSpan = Math.max(1, Math.round(len / 3.65)); // 石柱间距同校门（约 3.65m）
+    for (let i = 0; i <= nSpan; i++) {
+      const t = i / nSpan;
+      pillars.push({ x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t });
+    }
+    for (let i = 0; i < nSpan; i++) {
+      const ta = i / nSpan, tb = (i + 1) / nSpan;
+      rails.push({ x: x0 + (x1 - x0) * (ta + tb) / 2, z: z0 + (z1 - z0) * (ta + tb) / 2, len: len / nSpan, alongX });
+      for (let s = len * ta + 0.18; s < len * tb; s += 0.18) {
+        const t = s / len;
+        bars.push({ x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t });
+      }
+    }
+  }
+  const dummy = new THREE.Object3D();
+  const mkInst = (geo, mat, list, place, cast = true) => {
+    const im = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((p, i) => {
+      dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+      place(p, dummy); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
+    });
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = cast; im.receiveShadow = false;
+    scene.add(im);
+  };
+  const fenceMetal = new THREE.MeshStandardMaterial({ color: 0x24282c, roughness: 0.5, metalness: 0.6 });
+  // 低矮石墙基（每条边一整段）
+  for (const [x0, z0, x1, z1] of runs) {
+    const alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
+    const len = Math.hypot(x1 - x0, z1 - z0) + 0.36;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(alongX ? len : 0.36, 0.45, alongX ? 0.36 : len), stoneMat);
+    m.position.set((x0 + x1) / 2, 0.225, (z0 + z1) / 2);
+    m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  }
+  // 灰石柱 + 柱帽
+  mkInst(new THREE.BoxGeometry(0.62, 2.0, 0.62), stoneMat, pillars, p => dummy.position.set(p.x, 1.0, p.z));
+  mkInst(new THREE.BoxGeometry(0.74, 0.14, 0.74), stoneDark, pillars, p => dummy.position.set(p.x, 2.05, p.z));
+  // 上下横杆
+  [2.05, 0.75].forEach(y => mkInst(new THREE.BoxGeometry(1, 0.06, 0.06), fenceMetal, rails, (p, d) => {
+    d.position.set(p.x, y, p.z);
+    if (!p.alongX) d.rotation.y = Math.PI / 2;
+    d.scale.x = p.len;
+  }));
+  // 竖向栏杆 + 枪头
+  mkInst(new THREE.BoxGeometry(0.03, 1.6, 0.03), fenceMetal, bars, p => dummy.position.set(p.x, 1.25, p.z), false);
+  mkInst(new THREE.ConeGeometry(0.03, 0.12, 6), fenceMetal, bars, p => dummy.position.set(p.x, 2.11, p.z), false);
 }
-// 校园外围远处城市剪影（避免与校园建筑重叠）
-scene.add(makeBgBuilding(36, 22, 14, 0xccc5b5, -62, -322));
-scene.add(makeBgBuilding(30, 26, 14, 0xd8d2c4, 8, -326));
-scene.add(makeBgBuilding(34, 20, 14, 0xd2cbc0, 88, -320));
-scene.add(makeBgBuilding(30, 26, 14, 0xd8d2c4, -124, -244));
-scene.add(makeBgBuilding(28, 20, 14, 0xccc5b5, -122, -160));
-scene.add(makeBgBuilding(32, 22, 14, 0xd2cbc0, -120, -78));
-scene.add(makeBgBuilding(30, 28, 14, 0xd8d2c4, 132, -222));
-scene.add(makeBgBuilding(28, 20, 14, 0xccc5b5, 134, -132));
-scene.add(makeBgBuilding(30, 18, 14, 0xd2cbc0, 130, -44));
-scene.add(makeBgBuilding(34, 20, 14, 0xccc5b5, -74, 46));
-scene.add(makeBgBuilding(30, 24, 14, 0xd8d2c4, 70, 46));
 
 /* ============ 纹理各向异性过滤（消除掠射角地面纹理闪烁/摩尔纹） ============ */
 {
@@ -1837,6 +1977,16 @@ const colliders = [
 const WALK_BOUNDS = { x1: -98, x2: 110, z1: -300, z2: 26 };
 function walkBlocked(x, z) {
   if (x < WALK_BOUNDS.x1 || x > WALK_BOUNDS.x2 || z < WALK_BOUNDS.z1 || z > WALK_BOUNDS.z2) return true;
+  // 校园外围围栏：西/北/东三面不可穿越，南面仅校门通道（与围栏缺口对齐）可通行
+  if (x < FENCE.x0 + 0.6 || x > FENCE.x1 - 0.6 || z < FENCE.z0 + 0.6) return true;
+  if (z > FENCE.z1 - 0.6 && !(x > FENCE.gap0 + 0.5 && x < FENCE.gap1 - 0.5)) return true;
+  // 伸缩门门扇（随开合滑动）：关闭时封住门洞，打开后中间留出通道
+  if (z > 2.25 && z < 3.75) {
+    const off = 2.025 + gateAmt * GATE_SLIDE;
+    const hw = 2.025 * (1 - gateAmt * 0.78);
+    if (x > 18.5 - off - hw && x < 18.5 - off + hw + 0.25) return true;
+    if (x > 18.5 + off - hw - 0.25 && x < 18.5 + off + hw) return true;
+  }
   for (const c of colliders) {
     if (x > c[0] - 0.5 && x < c[1] + 0.5 && z > c[2] - 0.5 && z < c[3] + 0.5) return true;
   }
@@ -1858,7 +2008,7 @@ const savedCam = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
 const fpToggle = document.getElementById('fpToggle');
 const hintEl = document.querySelector('.hint');
 const HINT_ORBIT = '左键拖动旋转 · 右键拖动平移 · 滚轮缩放';
-const HINT_WALK = '点击画面锁定鼠标转头（ESC 释放；触屏可直接拖动）· 左下摇杆 / WASD 移动 · 右下 🏃 点击切换奔跑 · ⤒/空格 跳跃';
+const HINT_WALK = '点击画面锁定鼠标转头（ESC 释放）· 左下摇杆 / WASD 移动 · 🏃 奔跑 · ⤒/空格 跳跃 · 靠近校门可开关门（E）· 右上小地图可标点传送';
 
 // 手机横屏辅助：尽量全屏并锁定横屏（安卓 Chrome 有效；iOS 仅提示旋转）
 const rotateHint = document.getElementById('rotateHint');
@@ -1942,8 +2092,9 @@ const keyMap = {
   KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r',
 };
 window.addEventListener('keydown', e => {
-  if (!fp.on) return;
+  if (!fp.on || mapOpen) return;
   if (e.code === 'Space') { e.preventDefault(); tryJump(); return; }
+  if (e.code === 'KeyE') { if (nearGateNow()) toggleGate(); return; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { fp.keys.run = true; return; }
   const k = keyMap[e.code];
   if (k) { fp.keys[k] = true; e.preventDefault(); }
@@ -2053,6 +2204,227 @@ document.addEventListener('pointerlockchange', () => {
   if (lookLocked()) lookDrag = null;
 });
 
+/* ============ 小地图（右上角缩略图 + 点击放大 + 标点传送） ============ */
+
+const MAP = { x0: -100, z0: -290, scale: 2, w: 420, h: 650 };
+const mapMx = x => (x - MAP.x0) * MAP.scale;
+const mapMz = z => (z - MAP.z0) * MAP.scale;
+const miniMapCtx = document.getElementById('miniMap').getContext('2d');
+const mapBigCanvas = document.getElementById('mapBig');
+const mapBigCtx = mapBigCanvas.getContext('2d');
+const mapModal = document.getElementById('mapModal');
+const mapGoBtn = document.getElementById('mapGo');
+const mapClearBtn = document.getElementById('mapClear');
+const mapCloseBtn = document.getElementById('mapClose');
+let mapOpen = false;
+let mapMarker = null;
+let mapAccum = 0;
+
+// 地图建筑色块 [x0, z0, x1, z1, 颜色]
+const MAP_BUILDINGS = [
+  [-72, -187, -8, -169, '#86a7bf'],        // 明德楼
+  [-72.5, -130, -9.5, -80, '#6f93b0'],     // 逸夫楼
+  [80, -182.5, 100.1, -115.5, '#5d6b75'],  // 临街大楼
+  [-4.5, -227, 56.5, -213, '#5a86ab'],     // 女生寝室
+  [-8.25, -277.25, -1.75, -256.75, '#d9d4c9'], // 白色窄楼
+  [0.5, -274.5, 13.5, -255.5, '#c58f76'],  // 小卖部
+  [16.75, -273, 34.25, -255, '#c98f70'],   // 中栋
+  [35, -273.5, 46, -256.5, '#c18367'],     // 东栋 A
+  [46.5, -273.5, 56.5, -251.5, '#b6775e'], // 东栋 B
+  [-80.5, -64.5, -43.5, -45.5, '#6c8fa9'], // 西南蓝顶楼 A
+  [-41, -64.5, -12, -45.5, '#6c8fa9'],     // 西南蓝顶楼 B
+  [-82.5, -41.25, -11.5, -24.75, '#a9a6a0'], // 西南灰顶长楼
+  [-80.5, 1, -59.5, 15, '#8a6a5c'],        // 南侧西长楼
+  [-56.5, 1, -35.5, 15, '#8a6a5c'],
+  [-32.5, 1, -11.5, 15, '#8a6a5c'],
+  [69.7, -9.5, 99.7, 8.5, '#8f3d33'],      // 南侧东长楼
+  [8.4, 0.5, 12.6, 5.5, '#c9b992'],        // 校门左侧建筑
+];
+const MAP_LABELS = [
+  ['明德楼', -40, -178], ['逸夫楼', -41, -105], ['临街大楼', 90, -149], ['女生寝室', 26, -220],
+  ['操场', 34, -115], ['校门', 18.5, -8.5], ['篮球场', -36.5, -231.5], ['小卖部', 7, -265],
+  ['中栋', 25.5, -264], ['东栋', 40.5, -265], ['西长楼', -46, 8], ['东长楼', 84.7, -0.5],
+];
+
+function mapFillRect(ctx, x0, z0, x1, z1, fill, stroke) {
+  const X = mapMx(x0), Y = mapMz(z0), W = (x1 - x0) * MAP.scale, H = (z1 - z0) * MAP.scale;
+  ctx.fillStyle = fill; ctx.fillRect(X, Y, W, H);
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.strokeRect(X + 0.5, Y + 0.5, W - 1, H - 1); }
+}
+function mapRoundRect(ctx, x0, z0, x1, z1, r, fill) {
+  const X = mapMx(x0), Y = mapMz(z0), W = (x1 - x0) * MAP.scale, H = (z1 - z0) * MAP.scale, R = r * MAP.scale;
+  ctx.fillStyle = fill; ctx.beginPath();
+  ctx.moveTo(X + R, Y); ctx.lineTo(X + W - R, Y); ctx.quadraticCurveTo(X + W, Y, X + W, Y + R);
+  ctx.lineTo(X + W, Y + H - R); ctx.quadraticCurveTo(X + W, Y + H, X + W - R, Y + H);
+  ctx.lineTo(X + R, Y + H); ctx.quadraticCurveTo(X, Y + H, X, Y + H - R);
+  ctx.lineTo(X, Y + R); ctx.quadraticCurveTo(X, Y, X + R, Y); ctx.closePath(); ctx.fill();
+}
+function drawSchoolMap(ctx, big) {
+  const S = MAP.scale;
+  // 周边底色 & 校园草地
+  ctx.fillStyle = '#2f3d2c'; ctx.fillRect(0, 0, MAP.w, MAP.h);
+  mapFillRect(ctx, FENCE.x0, FENCE.z0, FENCE.x1, FENCE.z1, '#4a6d3c');
+  // 城市道路 & 门前人行道
+  mapFillRect(ctx, -100, 20, 110, 34, '#3c4045');
+  ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 1.5; ctx.setLineDash([9, 9]);
+  ctx.beginPath(); ctx.moveTo(0, mapMz(27)); ctx.lineTo(MAP.w, mapMz(27)); ctx.stroke(); ctx.setLineDash([]);
+  mapFillRect(ctx, -100, 6, 110, 12, '#9a9488');
+  // 校内道路 / 铺装
+  mapFillRect(ctx, -88, -20.5, 74, -10.5, '#3c4045');
+  mapFillRect(ctx, -8.25, -224.5, -3.75, -20.5, '#3c4045');
+  mapFillRect(ctx, 32, -10.5, 69, 5, '#484c50');
+  mapFillRect(ctx, -5, -255.5, 57, -228.5, '#484c50');
+  mapFillRect(ctx, -72, -77, -9, -67, '#484c50');
+  mapFillRect(ctx, 6, -44, 68, -20.5, '#a8a296');
+  mapFillRect(ctx, 7.5, -10.45, 29.5, 0.05, '#b6b1a4');
+  mapFillRect(ctx, -48, -168.5, -12, -130.5, '#b1ab9f');
+  mapFillRect(ctx, 0, -204, 14, -196, '#b6b1a4');
+  [[11, -40, 25, -37], [35, -40, 49, -37], [11, -27, 25, -24], [35, -27, 49, -24]].forEach(([a, b, c, d]) => mapFillRect(ctx, a, b, c, d, '#3f7034'));
+  // 操场
+  mapRoundRect(ctx, -2, -184, 70, -46, 36, '#b44a40');
+  mapFillRect(ctx, 4, -152, 64, -78, '#3d8b44');
+  ctx.fillStyle = 'rgba(255,255,255,.06)';
+  for (let i = 0; i < 8; i += 2) ctx.fillRect(mapMx(4) + i * 15, mapMz(-152), 15, 74 * S);
+  mapFillRect(ctx, 11.5, -168, 45.5, -153, '#3fa06c');
+  mapFillRect(ctx, 11.5, -75, 45.5, -60, '#3fa06c');
+  // 西北篮球场
+  mapFillRect(ctx, -59, -261, -14, -202, '#b84b3f');
+  mapFillRect(ctx, -47, -255, -33, -227, '#c56a55');
+  mapFillRect(ctx, -31, -255, -17, -227, '#c56a55');
+  for (let i = 0; i < 6; i++) mapFillRect(ctx, -58.4 + i * 6.8, -218, -52.4 + i * 6.8, -205, '#3fa06c');
+  // 建筑
+  for (const [x0, z0, x1, z1, c] of MAP_BUILDINGS) mapFillRect(ctx, x0, z0, x1, z1, c, 'rgba(0,0,0,.35)');
+  mapFillRect(ctx, -63.5, -121, -18.5, -89, '#cfc8ba'); // 逸夫楼内院
+  // 校门门楼 + 右侧围栏
+  mapFillRect(ctx, 13.4, 0.65, 23.6, 5.35, '#c4452f', 'rgba(0,0,0,.35)');
+  ctx.strokeStyle = 'rgba(235,230,220,.9)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(mapMx(23.6), mapMz(3)); ctx.lineTo(mapMx(31.6), mapMz(3)); ctx.stroke();
+  // 石牌坊
+  mapFillRect(ctx, 5, -202, 9, -198, '#bab2a6');
+  // 外围围栏（南侧校门通道留口）
+  ctx.strokeStyle = '#e8e3d6'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.beginPath();
+  ctx.moveTo(mapMx(FENCE.gap0), mapMz(FENCE.z1));
+  ctx.lineTo(mapMx(FENCE.x0), mapMz(FENCE.z1));
+  ctx.lineTo(mapMx(FENCE.x0), mapMz(FENCE.z0));
+  ctx.lineTo(mapMx(FENCE.x1), mapMz(FENCE.z0));
+  ctx.lineTo(mapMx(FENCE.x1), mapMz(FENCE.z1));
+  ctx.lineTo(mapMx(FENCE.gap1), mapMz(FENCE.z1));
+  ctx.stroke();
+  // 文字标注（仅放大图）
+  if (big) {
+    ctx.font = '600 11px "Microsoft YaHei","PingFang SC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const [t, x, z] of MAP_LABELS) {
+      const X = mapMx(x), Y = mapMz(z);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,18,22,.82)'; ctx.strokeText(t, X, Y);
+      ctx.fillStyle = '#fff'; ctx.fillText(t, X, Y);
+    }
+  }
+  // 标点（红点）
+  if (mapMarker) {
+    const X = mapMx(mapMarker.x), Y = mapMz(mapMarker.z), r = big ? 7 : 14;
+    ctx.beginPath(); ctx.arc(X, Y, r + 2, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(X, Y, r, 0, Math.PI * 2); ctx.fillStyle = '#e53935'; ctx.fill();
+    if (big) {
+      ctx.beginPath(); ctx.moveTo(X - 5, Y + 5); ctx.lineTo(X + 5, Y + 5); ctx.lineTo(X, Y + 15); ctx.closePath();
+      ctx.fillStyle = '#e53935'; ctx.fill();
+    }
+  }
+  // 当前位置箭头（第一视角时显示，朝上 = 人物前方）
+  if (fp.on) {
+    const X = mapMx(fp.pos.x), Y = mapMz(fp.pos.z), r = big ? 8 : 14;
+    ctx.save(); ctx.translate(X, Y); ctx.rotate(-fp.face);
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,235,120,.3)'; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.25); ctx.lineTo(r * 0.82, r * 0.85); ctx.lineTo(0, r * 0.4); ctx.lineTo(-r * 0.82, r * 0.85);
+    ctx.closePath();
+    ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#5a3c00'; ctx.lineWidth = big ? 1.6 : 2.4;
+    ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+}
+function renderMiniMap() {
+  miniMapCtx.setTransform(1, 0, 0, 1, 0, 0);
+  drawSchoolMap(miniMapCtx, false);
+}
+function renderBigMap() {
+  mapBigCtx.setTransform(1, 0, 0, 1, 0, 0);
+  mapBigCtx.clearRect(0, 0, mapBigCanvas.width, mapBigCanvas.height);
+  mapBigCtx.setTransform(2, 0, 0, 2, 0, 0);
+  drawSchoolMap(mapBigCtx, true);
+}
+function sizeBigMap() {
+  const availH = Math.min(window.innerHeight * 0.60, 620);
+  const availW = Math.min(window.innerWidth * 0.86, 520);
+  let h = availH, w = h * (MAP.w / MAP.h);
+  if (w > availW) { w = availW; h = w * (MAP.h / MAP.w); }
+  mapBigCanvas.style.width = Math.round(w) + 'px';
+  mapBigCanvas.style.height = Math.round(h) + 'px';
+}
+function openMap() {
+  mapOpen = true;
+  mapModal.classList.add('show');
+  sizeBigMap();
+  renderBigMap();
+  if (document.pointerLockElement === renderer.domElement) { try { document.exitPointerLock(); } catch (e) {} }
+}
+function closeMap() {
+  mapOpen = false;
+  mapModal.classList.remove('show');
+}
+// 标点落点到可站立位置（避开建筑/围栏/门扇）
+function findFreeSpot(x, z) {
+  if (!walkBlocked(x, z)) return { x, z };
+  for (let r = 2; r <= 60; r += 2) {
+    for (let a = 0; a < 12; a++) {
+      const nx = x + Math.cos(a * Math.PI / 6) * r, nz = z + Math.sin(a * Math.PI / 6) * r;
+      if (!walkBlocked(nx, nz)) return { x: nx, z: nz };
+    }
+  }
+  return null;
+}
+function teleportToMarker() {
+  if (!mapMarker) return;
+  const p = findFreeSpot(mapMarker.x, mapMarker.z);
+  if (!p) return;
+  if (!fp.on) enterWalk();
+  fp.pos.set(p.x, 0, p.z);
+  fp.y = 0; fp.vy = 0;
+  resetJoy();
+  closeMap();
+  renderMiniMap();
+}
+document.getElementById('miniMapWrap').addEventListener('click', openMap);
+mapCloseBtn.addEventListener('click', closeMap);
+mapModal.addEventListener('click', e => { if (e.target === mapModal) closeMap(); });
+mapClearBtn.addEventListener('click', () => {
+  mapMarker = null; mapGoBtn.disabled = true;
+  renderBigMap(); renderMiniMap();
+});
+mapGoBtn.addEventListener('click', teleportToMarker);
+mapBigCanvas.addEventListener('click', e => {
+  const r = mapBigCanvas.getBoundingClientRect();
+  const lx = (e.clientX - r.left) / r.width * MAP.w;
+  const ly = (e.clientY - r.top) / r.height * MAP.h;
+  const x = Math.max(MAP.x0 + 1, Math.min(MAP.x0 + MAP.w / MAP.scale - 1, MAP.x0 + lx / MAP.scale));
+  const z = Math.max(MAP.z0 + 1, Math.min(MAP.z0 + MAP.h / MAP.scale - 1, MAP.z0 + ly / MAP.scale));
+  mapMarker = { x, z };
+  mapGoBtn.disabled = false;
+  renderBigMap(); renderMiniMap();
+});
+window.addEventListener('keydown', e => { if (e.code === 'Escape' && mapOpen) closeMap(); });
+renderMiniMap();
+
+/* ============ 校门开合交互按钮（靠近校门时才显示） ============ */
+
+const gateBtn = document.getElementById('gateBtn');
+let gateBtnShown = false, gateBtnLabel = '';
+function nearGateNow() {
+  return fp.on && Math.hypot(fp.pos.x - 18.5, fp.pos.z - 3) < 13;
+}
+function toggleGate() { gateOpen = !gateOpen; }
+gateBtn.addEventListener('click', e => { e.preventDefault(); toggleGate(); });
+gateBtn.addEventListener('contextmenu', e => e.preventDefault());
+
 /* ============ 渲染循环 ============ */
 
 const clock = new THREE.Clock();
@@ -2065,8 +2437,8 @@ function animate() {
   if (fp.on) {
     const speed = (fp.keys.run || fp.run) ? 9.5 : 4.5;
     // 键盘（±1）与摇杆（连续量）合成移动向量
-    let f = (fp.keys.f ? 1 : 0) - (fp.keys.b ? 1 : 0) - fp.joy.y;
-    let r = (fp.keys.r ? 1 : 0) - (fp.keys.l ? 1 : 0) + fp.joy.x;
+    let f = mapOpen ? 0 : (fp.keys.f ? 1 : 0) - (fp.keys.b ? 1 : 0) - fp.joy.y;
+    let r = mapOpen ? 0 : (fp.keys.r ? 1 : 0) - (fp.keys.l ? 1 : 0) + fp.joy.x;
     const mag = Math.hypot(f, r);
     if (mag > 0.02) {
       const kScale = Math.min(1, mag) / mag; // 斜向不加速，摇杆半推半速
@@ -2166,6 +2538,24 @@ function animate() {
   } else {
     controls.update();
   }
+  // 伸缩门开合动画（动画期间刷新阴影）
+  const gTarget = gateOpen ? 1 : 0;
+  if (gateAmt !== gTarget) {
+    gateAmt += (gTarget - gateAmt) * Math.min(1, dt * 5);
+    if (Math.abs(gTarget - gateAmt) < 0.003) gateAmt = gTarget;
+    applyGate();
+    renderer.shadowMap.needsUpdate = true;
+  }
+  // 校门交互按钮：靠近校门才显示
+  const nearG = nearGateNow();
+  if (nearG !== gateBtnShown) { gateBtnShown = nearG; gateBtn.classList.toggle('show', nearG); }
+  if (nearG) {
+    const lbl = gateOpen ? '🚪 关闭校门' : '🚪 打开校门';
+    if (lbl !== gateBtnLabel) { gateBtnLabel = lbl; gateBtn.textContent = lbl; gateBtn.classList.toggle('open', gateOpen); }
+  }
+  // 小地图节流刷新（人物位置/朝向）
+  mapAccum += dt;
+  if (mapAccum >= 0.12) { mapAccum = 0; renderMiniMap(); if (mapOpen) renderBigMap(); }
   if (fp.on) renderer.shadowMap.needsUpdate = true; // 漫游时人物/镜头移动，阴影随帧刷新
   renderer.render(scene, camera);
 }
@@ -2175,6 +2565,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  if (mapOpen) { sizeBigMap(); renderBigMap(); }
 });
 // 手机横竖屏切换后延迟再重排一次，确保画布填满新视口
 window.addEventListener('orientationchange', () => {
