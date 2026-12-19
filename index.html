@@ -765,51 +765,109 @@ function buildInterior(w, d, opts = {}) {
 
 /* ---------- 场地纹理 ---------- */
 
-// 足球场草地 + 白线（60×74）
+// 足球场草地 + 白线（60×74 m，30 px/m 高清；割草条纹/颗粒/禁区/罚球弧/角球弧）
 function makePitchTexture() {
-  const W = 60, L = 74;
-  const c = document.createElement('canvas'); c.width = 600; c.height = 740;
+  const W = 60, L = 74, S = 30;
+  const c = document.createElement('canvas'); c.width = W * S; c.height = L * S;
   const ctx = c.getContext('2d');
-  const bands = 12;
+  // 割草条纹（明暗相间 + 细微渐变）
+  const bands = 16;
   for (let i = 0; i < bands; i++) {
-    ctx.fillStyle = i % 2 ? '#4d9a55' : '#3f8a4a';
-    ctx.fillRect(0, (i / bands) * c.height, c.width, c.height / bands + 1);
+    const y0 = (i / bands) * c.height;
+    const gr = ctx.createLinearGradient(0, y0, 0, y0 + c.height / bands);
+    if (i % 2) { gr.addColorStop(0, '#55a45e'); gr.addColorStop(1, '#4a9653'); }
+    else { gr.addColorStop(0, '#3f8b4b'); gr.addColorStop(1, '#378045'); }
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, y0, c.width, c.height / bands + 1);
   }
-  const sx = c.width / W, sy = c.height / L;
-  ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 3;
-  ctx.strokeRect(2 * sx, 2 * sy, (W - 4) * sx, (L - 4) * sy);
-  ctx.beginPath(); ctx.moveTo(2 * sx, c.height / 2); ctx.lineTo(c.width - 2 * sx, c.height / 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, 6.2 * sy, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, 3, 0, Math.PI * 2); ctx.fill();
+  // 草皮颗粒
+  for (let i = 0; i < 12000; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.055)';
+    ctx.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2);
+  }
+  const X = m => m * S, Y = m => m * S;
+  ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+  ctx.lineWidth = 4.2; // 约 0.14 m
+  ctx.lineJoin = 'miter';
+  const M = 1.2, fx0 = M, fx1 = W - M, fy0 = M, fy1 = L - M;
+  // 边线
+  ctx.strokeRect(X(fx0), Y(fy0), X(fx1 - fx0), Y(fy1 - fy0));
+  // 中线、中圈、中点
+  const cy = L / 2, cx = W / 2;
+  ctx.beginPath(); ctx.moveTo(X(fx0), Y(cy)); ctx.lineTo(X(fx1), Y(cy)); ctx.stroke();
+  ctx.beginPath(); ctx.arc(X(cx), Y(cy), Y(6.0), 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(X(cx), Y(cy), 0.32 * S, 0, Math.PI * 2); ctx.fill();
+  // 两端：大禁区、小禁区、点球点、罚球弧
+  const penW = 30, penD = 10.5, goalW = 13, goalD = 4.2, spot = 8.5, arcR = 6.2;
+  const arcA = Math.atan2(penD - spot, Math.sqrt(arcR * arcR - (penD - spot) * (penD - spot)));
   [0, 1].forEach(end => {
-    const boxY = end === 0 ? 2 * sy : c.height - 2 * sy - 10 * sy;
-    ctx.strokeRect((W / 2 - 12) * sx, boxY, 24 * sx, 10 * sy);
-    const gY = end === 0 ? 2 * sy : c.height - 2 * sy - 3.5 * sy;
-    ctx.strokeRect((W / 2 - 5) * sx, gY, 10 * sx, 3.5 * sy);
+    const dir = end === 0 ? 1 : -1;
+    const lineY = end === 0 ? fy0 : fy1;
+    ctx.strokeRect(X(cx - penW / 2), Y(Math.min(lineY, lineY + dir * penD)), X(penW), Y(penD));
+    ctx.strokeRect(X(cx - goalW / 2), Y(Math.min(lineY, lineY + dir * goalD)), X(goalW), Y(goalD));
+    // 点球点
+    ctx.beginPath(); ctx.arc(X(cx), Y(lineY + dir * spot), 0.30 * S, 0, Math.PI * 2); ctx.fill();
+    // 罚球弧
+    ctx.beginPath();
+    if (end === 0) ctx.arc(X(cx), Y(lineY + spot), Y(arcR), arcA, Math.PI - arcA);
+    else ctx.arc(X(cx), Y(lineY - spot), Y(arcR), Math.PI + arcA, Math.PI * 2 - arcA);
+    ctx.stroke();
+  });
+  // 角球弧
+  [[fx0, fy0, 0, Math.PI / 2], [fx1, fy0, Math.PI / 2, Math.PI],
+   [fx1, fy1, Math.PI, Math.PI * 1.5], [fx0, fy1, Math.PI * 1.5, Math.PI * 2]].forEach(([x, y, a0, a1]) => {
+    ctx.beginPath(); ctx.arc(X(x), Y(y), 1.0 * S, a0, a1); ctx.stroke();
   });
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return tex;
 }
 
-// 跑道分道线（72×138）
+// 跑道分道线（72×138 m，25 px/m 高清；6 道 × 1 m、终点线、起点线、道次号、塑胶颗粒）
 function makeTrackLinesTexture() {
-  const W = 72, L = 138;
-  const c = document.createElement('canvas'); c.width = 720; c.height = 1380;
+  const W = 72, L = 138, S = 25;
+  const c = document.createElement('canvas'); c.width = W * S; c.height = L * S;
   const ctx = c.getContext('2d');
-  const sx = c.width / W, sy = c.height / L;
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2.5;
-  for (let i = 1; i <= 6; i++) {
-    const inset = i * 1.0;
-    ctx.beginPath();
-    ctx.roundRect(inset * sx, inset * sy, (W - inset * 2) * sx, (L - inset * 2) * sy, (36 - inset) * sx);
-    ctx.stroke();
+  // 塑胶颗粒
+  for (let i = 0; i < 20000; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.065)';
+    ctx.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2);
   }
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo((36 - 6) * sx, 8 * sy); ctx.lineTo((36 + 6) * sx, 8 * sy); ctx.stroke();
+  const rr = (inset, r) => {
+    ctx.beginPath();
+    ctx.roundRect(inset * S, inset * S, (W - inset * 2) * S, (L - inset * 2) * S, r * S);
+  };
+  // 分道线：外沿 + 5 条分道线 + 内沿（加粗）
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = 2.2;
+  rr(0.06, 35.94); ctx.stroke();
+  for (let i = 1; i <= 5; i++) { rr(i, 36 - i); ctx.stroke(); }
+  ctx.lineWidth = 3.2;
+  rr(5.94, 30.06); ctx.stroke();
+  const cx = W / 2, cy = L / 2;
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  // 终点线（西直道，z 相对 +16 m，横跨 6 道）
+  const finZ = cy + 16;
+  ctx.fillRect(0.1 * S, finZ * S, 5.8 * S, 0.16 * S);
+  // 起点线（东直道，6 道错开）
+  for (let i = 1; i <= 6; i++) {
+    ctx.fillRect((66 + (i - 1) + 0.08) * S, (cy - 22 + i * 0.9) * S, 0.84 * S, 0.14 * S);
+  }
+  // 道次号 1~6（西直道终点线北侧）
+  ctx.font = 'bold ' + Math.round(0.9 * S) + 'px Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 1; i <= 6; i++) {
+    ctx.save();
+    ctx.translate((i - 0.5) * S, (finZ + 1.9) * S);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(String(i), 0, 0);
+    ctx.restore();
+  }
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return tex;
 }
 
@@ -834,20 +892,51 @@ function makeBasketballTexture() {
   return tex;
 }
 
-// 内场小篮球场（34×15，长轴横向）
+// 内场小篮球场（34×15 m，长轴横向，30 px/m 高清：三秒区/罚球圈/三分弧/篮筐）
 function makeSmallCourtTexture() {
-  const c = document.createElement('canvas'); c.width = 680; c.height = 300;
+  const W = 34, H = 15, S = 30;
+  const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#3f9d69'; ctx.fillRect(0, 0, 680, 300);
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 5;
-  ctx.strokeRect(8, 8, 664, 284);
-  ctx.beginPath(); ctx.moveTo(340, 8); ctx.lineTo(340, 292); ctx.stroke();
-  ctx.beginPath(); ctx.arc(340, 150, 66, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeRect(8, 55, 120, 190); ctx.strokeRect(552, 55, 120, 190);
-  ctx.beginPath(); ctx.arc(128, 150, 60, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(552, 150, 60, 0, Math.PI * 2); ctx.stroke();
+  const gr = ctx.createLinearGradient(0, 0, 0, c.height);
+  gr.addColorStop(0, '#46a571'); gr.addColorStop(1, '#3a9463');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 4000; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+    ctx.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2);
+  }
+  const X = m => m * S, Y = m => m * S;
+  const M = 0.6;
+  // 三秒区深色底
+  ctx.fillStyle = 'rgba(0,70,45,0.20)';
+  ctx.fillRect(X(M), Y(H / 2 - 2.45), X(5.8), Y(4.9));
+  ctx.fillRect(X(W - M - 5.8), Y(H / 2 - 2.45), X(5.8), Y(4.9));
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = 4.5; ctx.lineJoin = 'miter';
+  // 边线
+  ctx.strokeRect(X(M), Y(M), X(W - 2 * M), Y(H - 2 * M));
+  // 中线 + 中圈
+  ctx.beginPath(); ctx.moveTo(X(W / 2), Y(M)); ctx.lineTo(X(W / 2), Y(H - M)); ctx.stroke();
+  ctx.beginPath(); ctx.arc(X(W / 2), Y(H / 2), Y(1.8), 0, Math.PI * 2); ctx.stroke();
+  // 两端：三秒区、罚球圈、三分弧、篮板线、篮筐圈
+  [0, 1].forEach(end => {
+    const dir = end === 0 ? 1 : -1;
+    const baseX = end === 0 ? M : W - M;
+    ctx.strokeRect(X(Math.min(baseX, baseX + dir * 5.8)), Y(H / 2 - 2.45), X(5.8), Y(4.9));
+    ctx.beginPath(); ctx.arc(X(baseX + dir * 5.8), Y(H / 2), Y(1.8), 0, Math.PI * 2); ctx.stroke();
+    const hoopX = baseX + dir * 1.575;
+    ctx.beginPath();
+    if (end === 0) ctx.arc(X(hoopX), Y(H / 2), Y(6.75), -Math.PI / 2, Math.PI / 2);
+    else ctx.arc(X(hoopX), Y(H / 2), Y(6.75), Math.PI / 2, Math.PI * 1.5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(X(baseX + dir * 1.2), Y(H / 2 - 0.9)); ctx.lineTo(X(baseX + dir * 1.2), Y(H / 2 + 0.9)); ctx.stroke();
+    ctx.strokeStyle = '#e0662e'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(X(hoopX), Y(H / 2), Y(0.23), 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 4.5;
+  });
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return tex;
 }
 
@@ -868,25 +957,111 @@ function makeMiniCourtTexture() {
 
 /* ---------- 操场 ---------- */
 
-// 跑道 + 足球场（中心 (34,-115)，外圈 72×138）
+// 足球球网纹理（透明网格）
+function makeNetTexture() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.5;
+  for (let i = 0; i <= 64; i += 8) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 64); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(64, i); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+// 跑道 + 足球场（中心 (34,-115)，外圈 72×138）：塑胶跑道/高清场地线/足球门/角旗/内场小篮球场与篮架
 function buildTrackField(cx, cz) {
   const g = new THREE.Group();
   const OUT_W = 72, OUT_L = 138, R = 36;
-  const red = new THREE.MeshStandardMaterial({ color: 0xbb5046, roughness: 0.95 });
+  // 塑胶跑道底层
+  const red = new THREE.MeshStandardMaterial({ color: 0xb44a40, roughness: 0.95 });
   const stadium = new THREE.Mesh(
     new THREE.ExtrudeGeometry(roundedRectShape(OUT_W, OUT_L, R), { depth: 0.12, bevelEnabled: false }), red);
   stadium.rotation.x = -Math.PI / 2; stadium.receiveShadow = true; g.add(stadium);
+  // 分道线 / 终点线 / 道次号叠加层
   const lines = new THREE.Mesh(new THREE.PlaneGeometry(OUT_W, OUT_L),
     new THREE.MeshBasicMaterial({ map: makeTrackLinesTexture(), transparent: true, depthWrite: false }));
   lines.rotation.x = -Math.PI / 2; lines.position.y = 0.135; g.add(lines);
+  // 足球场草地
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(60, 74),
     new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.95 }));
   pitch.rotation.x = -Math.PI / 2; pitch.position.y = 0.14; pitch.receiveShadow = true; g.add(pitch);
+  // 内场小篮球场 ×2（两端 D 区）
   const ct = makeSmallCourtTexture();
+  const courtMat = new THREE.MeshStandardMaterial({ map: ct, roughness: 0.9 });
   [[-5.5, -45.5], [-5.5, 47.5]].forEach(([dx, dz]) => {
-    const court = new THREE.Mesh(new THREE.PlaneGeometry(34, 15),
-      new THREE.MeshStandardMaterial({ map: ct, roughness: 0.9 }));
+    const court = new THREE.Mesh(new THREE.PlaneGeometry(34, 15), courtMat);
     court.rotation.x = -Math.PI / 2; court.position.set(dx, 0.15, dz); court.receiveShadow = true; g.add(court);
+  });
+  // 内场小篮球场篮架（每片 2 个）
+  const metal = new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: 0.5, metalness: 0.4 });
+  const boardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xd85a2a, roughness: 0.5 });
+  [[-5.5, -45.5], [-5.5, 47.5]].forEach(([dx, dz]) => {
+    [-1, 1].forEach(s => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.05, 8), metal);
+      pole.position.set(dx + s * 17.35, 1.525, dz); pole.castShadow = true; g.add(pole);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.06), metal);
+      arm.position.set(dx + s * 17.1, 3.0, dz); g.add(arm);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 1.7), boardMat);
+      board.position.set(dx + s * 16.85, 2.9, dz); board.castShadow = true; g.add(board);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.025, 6, 16), rimMat);
+      rim.rotation.x = Math.PI / 2; rim.position.set(dx + s * 16.32, 2.6, dz); g.add(rim);
+    });
+  });
+  // 足球门（白色门框 + 球网）×2
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xf7f7f5, roughness: 0.45 });
+  const netTex = makeNetTexture();
+  const makeNetMat = (rx, ry) => {
+    const t = netTex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry);
+    return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+  };
+  const GW = 5.0, GH = 2.0, GD = 1.7, GBH = 0.9;
+  [-1, 1].forEach(s => {
+    const gp = new THREE.Group();
+    gp.position.set(0, 0.14, s * 36.0);
+    const slopeLen = Math.hypot(GD, GH - GBH);
+    [-1, 1].forEach(px => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, GH, 10), postMat);
+      post.position.set(px * GW / 2, GH / 2, 0); post.castShadow = true; gp.add(post);
+      const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, GBH, 8), postMat);
+      bp.position.set(px * GW / 2, GBH / 2, s * GD); gp.add(bp);
+      const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, slopeLen, 8), postMat);
+      topBar.position.set(px * GW / 2, (GH + GBH) / 2, s * GD / 2);
+      topBar.rotation.x = Math.atan2(s * GD, GBH - GH);
+      gp.add(topBar);
+    });
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, GW, 10), postMat);
+    bar.rotation.z = Math.PI / 2; bar.position.set(0, GH, 0); bar.castShadow = true; gp.add(bar);
+    const bbar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, GW, 8), postMat);
+    bbar.rotation.z = Math.PI / 2; bbar.position.set(0, GBH, s * GD); gp.add(bbar);
+    // 球网：后网、顶网、两侧网
+    const backNet = new THREE.Mesh(new THREE.PlaneGeometry(GW, GBH), makeNetMat(8, 2));
+    backNet.position.set(0, GBH / 2, s * GD); gp.add(backNet);
+    const topNet = new THREE.Mesh(new THREE.PlaneGeometry(GW, slopeLen), makeNetMat(8, 3));
+    topNet.position.set(0, (GH + GBH) / 2, s * GD / 2);
+    topNet.rotation.x = Math.atan2(s * GD, GBH - GH);
+    gp.add(topNet);
+    const sideShape = new THREE.Shape();
+    sideShape.moveTo(0, 0); sideShape.lineTo(0, GH); sideShape.lineTo(s * GD, GBH); sideShape.lineTo(s * GD, 0); sideShape.closePath();
+    const sideGeo = new THREE.ShapeGeometry(sideShape);
+    const sideNetMat = new THREE.MeshBasicMaterial({ map: (() => { const t = netTex.clone(); t.needsUpdate = true; t.repeat.set(3, 3); return t; })(), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+    [-1, 1].forEach(sx => {
+      const sn = new THREE.Mesh(sideGeo, sideNetMat);
+      sn.rotation.y = -Math.PI / 2; sn.position.x = sx * GW / 2; gp.add(sn);
+    });
+    g.add(gp);
+  });
+  // 角旗 ×4
+  const flagMat = new THREE.MeshStandardMaterial({ color: 0xffd23a, roughness: 0.6, side: THREE.DoubleSide });
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([fx, fz]) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.5, 6), postMat);
+    pole.position.set(fx * 29.1, 0.89, fz * 36.1); pole.castShadow = true; g.add(pole);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.34), flagMat);
+    flag.position.set(fx * 29.1 + 0.29, 1.52, fz * 36.1); g.add(flag);
   });
   g.position.set(cx, 0, cz);
   return g;
