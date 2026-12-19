@@ -285,6 +285,7 @@ sun.shadow.camera.left = -s; sun.shadow.camera.right = s;
 sun.shadow.camera.top = s; sun.shadow.camera.bottom = -s;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 460;
 sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.3; // 消除掠射角地面阴影自遮挡频闪
 scene.add(sun);
 
 const fill = new THREE.DirectionalLight(0x9fc0ff, 0.35);
@@ -298,24 +299,24 @@ scene.add(eaveLight);
 
 /* ============ 地面 ============ */
 
-const groundMat = new THREE.MeshStandardMaterial({ color: 0x547a3a, roughness: 0.95 });
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x547a3a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(760, 760), groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
 // 门前人行道
-const walkMat = new THREE.MeshStandardMaterial({ color: 0x9a9488, roughness: 0.9 });
+const walkMat = new THREE.MeshStandardMaterial({ color: 0x9a9488, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const walk = new THREE.Mesh(new THREE.PlaneGeometry(240, 6), walkMat);
 walk.rotation.x = -Math.PI / 2;
-walk.position.set(0, 0.01, 9);
+walk.position.set(0, 0.04, 9);
 walk.receiveShadow = true;
 scene.add(walk);
 // 门前城市道路
 const frontStreet = new THREE.Mesh(new THREE.PlaneGeometry(340, 14),
-  new THREE.MeshStandardMaterial({ color: 0x3c4045, roughness: 0.95 }));
+  new THREE.MeshStandardMaterial({ color: 0x3c4045, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
 frontStreet.rotation.x = -Math.PI / 2;
-frontStreet.position.set(0, 0.008, 27);
+frontStreet.position.set(0, 0.03, 27);
 frontStreet.receiveShadow = true;
 scene.add(frontStreet);
 
@@ -1034,7 +1035,7 @@ function buildTrackField(cx, cz) {
   // 分道线 / 终点线 / 道次号叠加层
   const lines = new THREE.Mesh(new THREE.PlaneGeometry(OUT_W, OUT_L),
     new THREE.MeshBasicMaterial({ map: makeTrackLinesTexture(), transparent: true, depthWrite: false }));
-  lines.rotation.x = -Math.PI / 2; lines.position.y = 0.135; g.add(lines);
+  lines.rotation.x = -Math.PI / 2; lines.position.y = 0.15; g.add(lines);
   // 足球场草地
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(60, 74),
     new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.95 }));
@@ -1124,7 +1125,7 @@ function buildBasketballCourt(cx, cz) {
   const g = new THREE.Group();
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 28),
     new THREE.MeshStandardMaterial({ map: makeBasketballTexture(), roughness: 0.9 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.06; floor.receiveShadow = true; g.add(floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.10; floor.receiveShadow = true; g.add(floor);
   const metal = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.5 });
   const boardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
   const rimMat = new THREE.MeshStandardMaterial({ color: 0xd85a2a, roughness: 0.5 });
@@ -1144,14 +1145,14 @@ function buildBasketballCourt(cx, cz) {
 function buildNWCourts() {
   const base = new THREE.Mesh(new THREE.PlaneGeometry(45, 59),
     new THREE.MeshStandardMaterial({ color: 0xb84b3f, roughness: 0.95 }));
-  base.rotation.x = -Math.PI / 2; base.position.set(-36.5, 0.03, -231.5); base.receiveShadow = true; scene.add(base);
+  base.rotation.x = -Math.PI / 2; base.position.set(-36.5, 0.06, -231.5); base.receiveShadow = true; scene.add(base);
   scene.add(buildBasketballCourt(-40, -241));
   scene.add(buildBasketballCourt(-24, -241));
   const miniTex = makeMiniCourtTexture();
   for (let i = 0; i < 6; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 13),
       new THREE.MeshStandardMaterial({ map: miniTex, roughness: 0.9 }));
-    m.rotation.x = -Math.PI / 2; m.position.set(-55.4 + i * 6.8, 0.05, -211.5); m.receiveShadow = true; scene.add(m);
+    m.rotation.x = -Math.PI / 2; m.position.set(-55.4 + i * 6.8, 0.11, -211.5); m.receiveShadow = true; scene.add(m);
   }
 }
 buildNWCourts();
@@ -1253,7 +1254,7 @@ function buildXingzhi(cx, cz) {
   // 内院铺地 + 圆形图案 + 花坛
   const yard = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * t, D - 2 * t),
     new THREE.MeshStandardMaterial({ color: 0xd3cdc1, roughness: 0.95 }));
-  yard.rotation.x = -Math.PI / 2; yard.position.y = 0.03; yard.receiveShadow = true; g.add(yard);
+  yard.rotation.x = -Math.PI / 2; yard.position.y = 0.07; yard.receiveShadow = true; g.add(yard);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x6f695f });
   [[8.2, 7.4], [2.9, 2.3]].forEach(([ro, ri]) => {
     const ring = new THREE.Mesh(new THREE.RingGeometry(ri, ro, 48), ringMat);
@@ -1509,12 +1510,12 @@ scene.add(buildHall(84.7, -0.5));
 
 /* ---------- 道路与铺装 ---------- */
 
-const roadMat = new THREE.MeshStandardMaterial({ color: 0x3c4045, roughness: 0.95 });
-const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x4e5257, roughness: 0.95 });
-const paveMat = new THREE.MeshStandardMaterial({ color: 0xc9c3b6, roughness: 0.95 });
-const paveMat2 = new THREE.MeshStandardMaterial({ color: 0xcfcabd, roughness: 0.95 });
-const lawnMat = new THREE.MeshStandardMaterial({ color: 0x4c7d3e, roughness: 0.95 });
-function addPlane(w, d, x, z, mat, y = 0.02) {
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x3c4045, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x4e5257, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+const paveMat = new THREE.MeshStandardMaterial({ color: 0xc9c3b6, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+const paveMat2 = new THREE.MeshStandardMaterial({ color: 0xcfcabd, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+const lawnMat = new THREE.MeshStandardMaterial({ color: 0x4c7d3e, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+function addPlane(w, d, x, z, mat, y = 0.06) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m);
   return m;
@@ -1524,11 +1525,11 @@ addPlane(37, 15.5, 50.5, -2.75, asphaltMat);  // 南停车场（校门东侧）
 addPlane(4.5, 204, -5.5, -122.5, roadMat);    // 跑道西侧南北向道路
 addPlane(36, 38, -30, -149.5, paveMat);       // 明德楼与逸夫楼之间的广场
 addPlane(62, 24, 37, -32, paveMat2);          // 南广场（跑道南侧花园）
-addPlane(22, 10.5, 18.5, -5.2, paveMat2, 0.025); // 校门内广场铺地
+addPlane(22, 10.5, 18.5, -5.2, paveMat2, 0.08); // 校门内广场铺地
 addPlane(62, 27, 26, -242, asphaltMat);       // 北停车场
 addPlane(64, 10, -40, -72, asphaltMat);       // 逸夫楼南侧停车带
 // 南广场绿篱花坛
-[[18, -38.5], [42, -38.5], [18, -25.5], [42, -25.5]].forEach(([x, z]) => addPlane(14, 3, x, z, lawnMat, 0.045));
+[[18, -38.5], [42, -38.5], [18, -25.5], [42, -25.5]].forEach(([x, z]) => addPlane(14, 3, x, z, lawnMat, 0.11));
 
 /* ---------- 车辆 / 车棚 ---------- */
 
@@ -1614,7 +1615,7 @@ function buildArchway(cx, cz) {
 }
 // 石牌坊：移至女生寝室西南侧、跑道西北角外的草地（对应 P3 画圈位置）
 scene.add(buildArchway(7, -200));
-addPlane(14, 8, 7, -200, paveMat2, 0.03);
+addPlane(14, 8, 7, -200, paveMat2, 0.08);
 
 /* ---------- 校园绿化 ---------- */
 
@@ -1780,6 +1781,22 @@ scene.add(makeBgBuilding(28, 20, 14, 0xccc5b5, 134, -132));
 scene.add(makeBgBuilding(30, 18, 14, 0xd2cbc0, 130, -44));
 scene.add(makeBgBuilding(34, 20, 14, 0xccc5b5, -74, 46));
 scene.add(makeBgBuilding(30, 24, 14, 0xd8d2c4, 70, 46));
+
+/* ============ 纹理各向异性过滤（消除掠射角地面纹理闪烁/摩尔纹） ============ */
+{
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const seen = new Set();
+  scene.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const mt of mats) {
+      if (mt && mt.map && !seen.has(mt.map)) {
+        seen.add(mt.map);
+        if (mt.map.anisotropy !== maxAniso) { mt.map.anisotropy = maxAniso; mt.map.needsUpdate = true; }
+      }
+    }
+  });
+}
 
 /* ============ 第一视角（漫游模式） ============ */
 
