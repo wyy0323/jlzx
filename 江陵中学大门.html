@@ -54,6 +54,17 @@
   }
   #fpToggle:hover { background: rgba(30,50,70,.88); }
   #fpToggle.active { background: rgba(190,60,40,.88); }
+  /* 旋转按钮（手机端显示，位于第一视角按钮下方，点击切换横屏/竖屏） */
+  #rotateBtn {
+    position: fixed; right: 18px; top: 110px; z-index: 15; display: none;
+    padding: 8px 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,.4);
+    background: rgba(18,28,38,.68); color: #fff; font-size: 13px; cursor: pointer;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    user-select: none; touch-action: manipulation;
+  }
+  #rotateBtn:hover { background: rgba(30,50,70,.88); }
+  #rotateBtn.active { background: rgba(190,60,40,.88); }
+  @media (pointer: coarse) { #rotateBtn { display: block; } }
   /* 虚拟摇杆（左下角） */
   #joystick {
     position: fixed; left: 24px; bottom: 28px; z-index: 15; display: none;
@@ -191,6 +202,7 @@
     #settingsBtn { top: 10px; right: max(12px, env(safe-area-inset-right)); padding: 6px 12px; font-size: 12px; }
     #dlBtn { top: 10px; right: calc(env(safe-area-inset-right) + 90px); padding: 6px 10px; font-size: 12px; }
     #fpToggle { top: 42px; right: max(12px, env(safe-area-inset-right)); padding: 6px 11px; font-size: 12px; }
+    #rotateBtn { top: 76px; right: max(12px, env(safe-area-inset-right)); padding: 6px 11px; font-size: 12px; }
     #joystick { left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: 112px; height: 112px; }
     #joyKnob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
     #runBtn { right: calc(env(safe-area-inset-right) + 96px); bottom: max(18px, env(safe-area-inset-bottom)); width: 54px; height: 54px; font-size: 20px; }
@@ -204,17 +216,23 @@
     .mapFoot .tip { display: none; }
     .settingsPanel { padding: 12px 14px; }
   }
-  /* 手机竖屏：提示旋转到横屏 */
+  /* 横屏切换提示（轻提示，不再全屏遮挡竖屏） */
   #rotateHint {
-    position: fixed; inset: 0; z-index: 30; display: none;
-    flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-    background: rgba(10,20,30,.74); color: #fff; text-align: center; letter-spacing: 1px;
-    font-size: 16px; cursor: pointer; user-select: none;
+    position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 45; display: none;
+    max-width: 82vw; padding: 10px 16px; border-radius: 22px;
+    background: rgba(18,28,38,.86); color: #fff; text-align: center; letter-spacing: .5px;
+    font-size: 13px; line-height: 1.5; border: 1px solid rgba(255,255,255,.35);
+    box-shadow: 0 4px 16px rgba(0,0,0,.35); pointer-events: none;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   }
-  #rotateHint .ico { font-size: 52px; animation: rotIco 2.2s ease-in-out infinite; }
-  #rotateHint .sub { font-size: 12px; opacity: .78; letter-spacing: 0; }
-  @keyframes rotIco { 0%, 20% { transform: rotate(0deg); } 50%, 70% { transform: rotate(90deg); } 100% { transform: rotate(0deg); } }
-  @media (orientation: portrait) and (pointer: coarse) { #rotateHint { display: flex; } }
+  #rotateHint.show { display: block; }
+  /* 手机竖屏（默认）：精简顶部元素，避免标题与小地图、右上按钮重叠 */
+  @media (orientation: portrait) and (pointer: coarse) {
+    .overlay { display: none; }
+    .hint { font-size: 10px; bottom: 8px; right: max(12px, env(safe-area-inset-right)); }
+    #miniMapWrap { left: max(10px, env(safe-area-inset-left)); top: 10px; width: 92px; height: 142px; }
+    #miniMapWrap::after { font-size: 8px; padding: 1px 0 2px; }
+  }
 </style>
 <script type="importmap">
 {
@@ -233,6 +251,7 @@
 </div>
 <div class="hint">左键拖动旋转 · 右键拖动平移 · 滚轮缩放</div>
 <button id="fpToggle" title="进入校园第一视角漫游">🚶 第一视角</button>
+<button id="rotateBtn" title="切换横屏/竖屏">📱 横屏</button>
 <button id="dlBtn" title="下载当前画面照片">📷 下载</button>
 <button id="settingsBtn" title="设置">⚙ 设置</button>
 <div id="joystick" title="拖动摇杆移动">
@@ -286,11 +305,7 @@
     </div>
   </div>
 </div>
-<div id="rotateHint">
-  <div class="ico">📱</div>
-  <div>请将手机横屏浏览</div>
-  <div class="sub">旋转手机即可自动适配 · 点此尝试全屏横屏</div>
-</div>
+<div id="rotateHint"></div>
 <div id="loading">加载中…</div>
 
 <script type="module">
@@ -2082,30 +2097,55 @@ const hintEl = document.querySelector('.hint');
 const HINT_ORBIT = '左键拖动旋转 · 右键拖动平移 · 滚轮缩放';
 const HINT_WALK = '点击画面锁定鼠标转头（ESC 释放）· 左下摇杆 / WASD 移动 · 🏃 奔跑 · ⤒/空格 跳跃 · 靠近校门可开关门（E）· 右上小地图可标点传送';
 
-// 手机横屏辅助：尽量全屏并锁定横屏（安卓 Chrome 有效；iOS 仅提示旋转）
+// 手机旋转按钮：默认竖屏；点击在全屏并锁定横屏 / 退出横屏（竖屏）之间切换
 const rotateHint = document.getElementById('rotateHint');
+const rotateBtn = document.getElementById('rotateBtn');
 const isTouchDevice = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 let fsByUs = false;
+let rotateTipTimer = 0;
+function showRotateTip(msg) {
+  if (!rotateHint) return;
+  rotateHint.textContent = msg;
+  rotateHint.classList.add('show');
+  clearTimeout(rotateTipTimer);
+  rotateTipTimer = setTimeout(() => rotateHint.classList.remove('show'), 2800);
+}
+function isLandscapeNow() { return window.innerWidth > window.innerHeight; }
+function updateRotateBtn() {
+  if (!rotateBtn) return;
+  const land = isLandscapeNow();
+  rotateBtn.textContent = land ? '📱 竖屏' : '📱 横屏';
+  rotateBtn.title = land ? '切换到竖屏' : '切换到横屏';
+  rotateBtn.classList.toggle('active', land);
+}
 async function enterLandscape() {
   try {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       await document.documentElement.requestFullscreen();
       fsByUs = true;
     }
-    if (screen.orientation && screen.orientation.lock) {
-      try { await screen.orientation.lock('landscape'); } catch (e) {}
-    }
   } catch (e) {}
+  let locked = false;
+  if (screen.orientation && screen.orientation.lock) {
+    try { await screen.orientation.lock('landscape'); locked = true; } catch (e) {}
+  }
+  if (!locked && !isLandscapeNow()) showRotateTip('当前浏览器不支持自动横屏，请手动将手机横过来浏览');
+  setTimeout(() => { fitViewport(); updateRotateBtn(); }, 200);
+  setTimeout(() => { fitViewport(); updateRotateBtn(); }, 600);
 }
-function exitLandscape() {
-  try {
-    if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
-    if (fsByUs && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
-  } catch (e) {}
+async function exitLandscape() {
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+  try { if (fsByUs && document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen(); } catch (e) {}
   fsByUs = false;
+  setTimeout(() => { fitViewport(); updateRotateBtn(); }, 200);
+  setTimeout(() => { fitViewport(); updateRotateBtn(); }, 600);
 }
-if (rotateHint) {
-  rotateHint.addEventListener('click', () => { if (isTouchDevice) enterLandscape(); });
+updateRotateBtn();
+if (rotateBtn) {
+  rotateBtn.addEventListener('click', () => {
+    if (!isTouchDevice) { showRotateTip('请使用手机浏览器访问以切换横竖屏'); return; }
+    if (isLandscapeNow()) exitLandscape(); else enterLandscape();
+  });
 }
 
 function enterWalk() {
@@ -2127,7 +2167,6 @@ function enterWalk() {
   fpToggle.textContent = '↩ 返回全景';
   fpToggle.classList.add('active');
   hintEl.textContent = HINT_WALK;
-  if (isTouchDevice) enterLandscape(); // 手机进入漫游自动尝试横屏全屏
 }
 function exitWalk() {
   fp.on = false;
@@ -2135,7 +2174,6 @@ function exitWalk() {
   fp.run = false;
   if (runBtn) runBtn.classList.remove('active');
   if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
-  if (isTouchDevice) exitLandscape();
   for (const k in fp.keys) fp.keys[k] = false;
   selfBody.visible = false;
   renderer.shadowMap.needsUpdate = true; // 退出漫游后重绘一次阴影
@@ -2596,6 +2634,7 @@ function fitViewport() {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false); // 尺寸由 CSS 100% 控制，只更新绘制缓冲区分辨率
   if (mapOpen) { sizeBigMap(); renderBigMap(); }
+  if (typeof updateRotateBtn === 'function') updateRotateBtn();
 }
 fitViewport();
 
